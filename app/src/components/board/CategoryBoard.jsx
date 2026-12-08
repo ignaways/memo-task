@@ -16,6 +16,7 @@ import ServerWakeHint from "../ui/ServerWakeHint";
 import IconButton from "../ui/IconButton";
 import { FilterIcon, PlusIcon } from "../ui/Icons";
 import DeleteGroupDialog from "./DeleteGroupDialog";
+import AddGroupButton from "./AddGroupButton";
 import { StatusContext, useStatusSet } from "../../hooks/useStatuses";
 import { PRIORITIES } from "../../constants/priorities";
 import { LOAD_STATUS } from "../../constants/loadStatus";
@@ -167,7 +168,6 @@ export default function CategoryBoard({ category }) {
         onCreate={createTask}
         onDelete={deleteTask}
         onToggleChecklist={toggleChecklistItem}
-        onAddGroup={(name) => addStatus(category.id, { name })}
         onUpdateGroup={(key, changes) => updateStatus(category.id, key, changes)}
         onDeleteGroup={setGroupToDelete}
       />
@@ -215,7 +215,8 @@ export default function CategoryBoard({ category }) {
                 <span className="absolute top-0.5 right-0.5 h-2 w-2 rounded-full bg-secondary-500 ring-2 ring-white" />
               )}
             </IconButton>
-            <Button size="sm" onClick={() => createTask()} disabled={creating}>
+            {view !== "timeline" && view !== "list" && <AddGroupButton onAdd={(name) => addStatus(category.id, { name })} />}
+            <Button size="toolbar" onClick={() => createTask()} disabled={creating}>
               <PlusIcon size={14} />
               {t("board.addTask")}
             </Button>

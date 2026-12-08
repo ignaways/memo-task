@@ -8,6 +8,7 @@ const VARIANTS = {
 
 const SIZES = {
   sm: "px-3 py-1.5 text-xs",
+  toolbar: "h-8 px-3 text-sm",
   md: "px-4 py-2.5 text-sm",
 };
 

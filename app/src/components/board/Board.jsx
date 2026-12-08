@@ -1,7 +1,6 @@
 import { DndContext, DragOverlay, closestCorners } from "@dnd-kit/core";
 import Column from "./Column";
 import TaskCard from "./TaskCard";
-import AddGroupColumn from "./AddGroupColumn";
 import TopScrollArea from "./TopScrollArea";
 import useStatuses from "../../hooks/useStatuses";
 import { DROP_ANIMATION } from "../../constants/dnd";
@@ -18,7 +17,6 @@ export default function Board({
   onCreate,
   onDelete,
   onToggleChecklist,
-  onAddGroup,
   onUpdateGroup,
   onDeleteGroup,
 }) {
@@ -52,7 +50,6 @@ export default function Board({
             onToggleChecklist={onToggleChecklist}
           />
         ))}
-        {onAddGroup && <AddGroupColumn onAdd={onAddGroup} />}
       </div>
       </TopScrollArea>
 

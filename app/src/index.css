@@ -115,13 +115,19 @@ body {
 
 /* Scrollbar horizontal tipis untuk board (dipasang di atas kolom). */
 @utility scrollbar-slim {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-stone-300) transparent;
+  /* Chrome memakai ::-webkit-scrollbar di bawah (tanpa tombol panah); properti standar hanya untuk Firefox. */
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-stone-300) transparent;
+  }
   &::-webkit-scrollbar {
     height: 6px;
   }
   &::-webkit-scrollbar-track {
     background: transparent;
+  }
+  &::-webkit-scrollbar-button {
+    display: none;
   }
   &::-webkit-scrollbar-thumb {
     background: var(--color-stone-300);

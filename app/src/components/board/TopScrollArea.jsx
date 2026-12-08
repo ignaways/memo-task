@@ -44,7 +44,9 @@ export default function TopScrollArea({ children, className = "" }) {
         ref={barRef}
         aria-hidden="true"
         onScroll={(event) => sync(event.currentTarget, contentRef.current)}
-        className={`scrollbar-slim overflow-x-auto overflow-y-hidden transition-opacity ${overflowing ? "mb-3 h-2 opacity-100" : "h-0 opacity-0"}`}
+        className={`scrollbar-slim overflow-x-auto overflow-y-hidden transition-opacity ${
+          overflowing ? "mb-3 h-2 opacity-100" : "h-0 opacity-0"
+        }`}
       >
         <div style={{ width: size.scroll, height: 1 }} />
       </div>
