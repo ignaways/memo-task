@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { pool, withTransaction } from "../src/db/pool.js";
 import { runMigrations } from "../src/db/migrate.js";
 import { env } from "../src/config/env.js";
+import { insertDefaultStatuses } from "../src/modules/statuses/statuses.service.js";
 
 const DEMO_USER = {
   name: process.env.SEED_USER_NAME ?? "Ignaway",
@@ -180,6 +181,7 @@ const seed = async () => {
         "INSERT INTO categories (user_id, name, description, icon, color) VALUES ($1, $2, $3, $4, $5) RETURNING id",
         [userId, category.name, category.description, category.icon, category.color]
       );
+      await insertDefaultStatuses(db, created.rows[0].id);
       await insertTasks(db, userId, created.rows[0].id, null, category.tasks);
     }
 

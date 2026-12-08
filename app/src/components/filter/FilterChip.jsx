@@ -16,6 +16,7 @@ import {
 } from "../../utils/taskFilters";
 import { formatShortDate, todayInput } from "../../utils/date";
 import useTranslation from "../../hooks/useTranslation";
+import useStatuses from "../../hooks/useStatuses";
 
 const selectClass =
   "rounded-md border border-stone-200 bg-white px-1.5 py-1 text-xs text-stone-700 focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-secondary-300";
@@ -31,6 +32,7 @@ function renderOption(fieldId, value) {
 
 export function useFilterSummary() {
   const { t, locale } = useTranslation();
+  const statuses = useStatuses();
 
   return (filter) => {
     if (!isFilterActive(filter)) return "";
@@ -41,7 +43,7 @@ export function useFilterSummary() {
 
     if (field.type === "options") {
       const labels = value.map((item) => {
-        if (filter.field === "status") return t(`columns.${item}`);
+        if (filter.field === "status") return statuses.label(item);
         if (filter.field === "priority") return t(`priorities.${item}`);
         return `#${item}`;
       });
@@ -73,11 +75,12 @@ function TextEditor({ filter, onChange }) {
 
 function OptionsEditor({ filter, options, onChange }) {
   const { t } = useTranslation();
+  const statuses = useStatuses();
   const [query, setQuery] = useState("");
   const normalized = query.trim().toLowerCase().replace(/^#/, "");
   const label = (value) =>
     filter.field === "status"
-      ? t(`columns.${value}`)
+      ? statuses.label(value)
       : filter.field === "priority"
         ? t(`priorities.${value}`)
         : value;

@@ -1,13 +1,12 @@
 import { useMemo, useState } from "react";
 import { KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { COLUMNS } from "../constants/columns";
 import { SENSOR_OPTIONS, fromColumnId } from "../constants/dnd";
 import useTranslation from "./useTranslation";
 
-const groupByStatus = (tasks) =>
+const groupByStatus = (tasks, statusColumns) =>
   Object.fromEntries(
-    COLUMNS.map((column) => [column.id, tasks.filter((task) => task.status === column.id).map((task) => task.id)])
+    statusColumns.map((column) => [column.id, tasks.filter((task) => task.status === column.id).map((task) => task.id)])
   );
 
 const findStatus = (id, columns) =>
@@ -18,7 +17,7 @@ const isBelowOverItem = (active, over) => {
   return Boolean(translated) && translated.top > over.rect.top + over.rect.height / 2;
 };
 
-export default function useBoardDnd(tasks, onMove) {
+export default function useBoardDnd(tasks, onMove, statusColumns, getLabel) {
   const { t } = useTranslation();
   const sensors = useSensors(
     useSensor(MouseSensor, SENSOR_OPTIONS.mouse),
@@ -29,7 +28,7 @@ export default function useBoardDnd(tasks, onMove) {
   const [activeId, setActiveId] = useState(null);
   const [dragColumns, setDragColumns] = useState(null);
 
-  const baseColumns = useMemo(() => groupByStatus(tasks), [tasks]);
+  const baseColumns = useMemo(() => groupByStatus(tasks, statusColumns), [tasks, statusColumns]);
   const taskMap = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
   const columns = dragColumns ?? baseColumns;
 
@@ -95,8 +94,8 @@ export default function useBoardDnd(tasks, onMove) {
 
   const getTitle = (id) => taskMap.get(id)?.title ?? t("board.dnd.fallbackTitle");
   const getColumnTitle = (id) => {
-    const column = COLUMNS.find((item) => item.id === findStatus(id, columns));
-    return column ? t(`columns.${column.id}`) : "";
+    const status = findStatus(id, columns);
+    return status ? getLabel(status) : "";
   };
 
   const accessibility = {

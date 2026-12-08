@@ -5,7 +5,7 @@ import PriorityBadge from "../ui/PriorityBadge";
 import DeadlineBadge from "../ui/DeadlineBadge";
 import TaskChecklist from "./TaskChecklist";
 import { ChevronLeftIcon, ChevronRightIcon, PencilIcon, SubtaskIcon, TrashIcon } from "../ui/Icons";
-import { COLUMNS, STATUS, getColumnIndex } from "../../constants/columns";
+import useStatuses from "../../hooks/useStatuses";
 import useTranslation from "../../hooks/useTranslation";
 
 const noop = () => {};
@@ -40,11 +40,12 @@ export default function TaskCard({
   onOpen = noop,
 }) {
   const { t } = useTranslation();
-  const index = getColumnIndex(task.status);
-  const prev = COLUMNS[index - 1];
-  const next = COLUMNS[index + 1];
-  const isComplete = task.status === STATUS.COMPLETE;
-  const subtasksDone = subtasks.filter((item) => item.status === STATUS.COMPLETE).length;
+  const statuses = useStatuses();
+  const index = statuses.getIndex(task.status);
+  const prev = index > 0 ? statuses.columns[index - 1] : null;
+  const next = index !== -1 ? statuses.columns[index + 1] : null;
+  const isComplete = statuses.isComplete(task.status);
+  const subtasksDone = subtasks.filter((item) => statuses.isComplete(item.status)).length;
 
   const handleClick = (event) => {
     if (isOverlay || event.target.closest(INTERACTIVE_SELECTOR)) return;
@@ -135,14 +136,14 @@ export default function TaskCard({
             <IconButton
               disabled={!prev}
               onClick={() => prev && onMove(task.id, prev.id)}
-              aria-label={prev ? t("board.moveTo", { column: t(`columns.${prev.id}`) }) : t("board.firstColumn")}
+              aria-label={prev ? t("board.moveTo", { column: statuses.label(prev.id) }) : t("board.firstColumn")}
             >
               <ChevronLeftIcon />
             </IconButton>
             <IconButton
               disabled={!next}
               onClick={() => next && onMove(task.id, next.id)}
-              aria-label={next ? t("board.moveTo", { column: t(`columns.${next.id}`) }) : t("board.lastColumn")}
+              aria-label={next ? t("board.moveTo", { column: statuses.label(next.id) }) : t("board.lastColumn")}
             >
               <ChevronRightIcon />
             </IconButton>

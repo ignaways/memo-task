@@ -1,10 +1,11 @@
 import { useEffect, useMemo } from "react";
 import useMemoStore from "./useMemoStore";
-import { STATUS } from "../constants/columns";
+import { useStatusSet } from "./useStatuses";
 import { LOAD_STATUS } from "../constants/loadStatus";
 
 export default function useCategoryTasks(categoryId) {
-  const { tasks, taskLoad, loadTasks } = useMemoStore();
+  const { tasks, taskLoad, loadTasks, getCategory } = useMemoStore();
+  const { isComplete } = useStatusSet(getCategory(categoryId)?.statuses);
 
   useEffect(() => {
     loadTasks(categoryId);
@@ -31,10 +32,10 @@ export default function useCategoryTasks(categoryId) {
 
   const stats = useMemo(() => {
     const total = rootTasks.length;
-    const done = rootTasks.filter((task) => task.status === STATUS.COMPLETE).length;
+    const done = rootTasks.filter((task) => isComplete(task.status)).length;
     const percent = total ? Math.round((done / total) * 100) : 0;
     return { total, done, percent };
-  }, [rootTasks]);
+  }, [rootTasks, isComplete]);
 
   const load = taskLoad[categoryId] ?? { status: LOAD_STATUS.LOADING, error: "" };
 

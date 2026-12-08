@@ -15,7 +15,8 @@ import ErrorState from "../ui/ErrorState";
 import ServerWakeHint from "../ui/ServerWakeHint";
 import IconButton from "../ui/IconButton";
 import { FilterIcon, PlusIcon } from "../ui/Icons";
-import { COLUMNS, STATUS } from "../../constants/columns";
+import DeleteGroupDialog from "./DeleteGroupDialog";
+import { StatusContext, useStatusSet } from "../../hooks/useStatuses";
 import { PRIORITIES } from "../../constants/priorities";
 import { LOAD_STATUS } from "../../constants/loadStatus";
 import { createDraftTask } from "../../constants/tasks";
@@ -26,7 +27,10 @@ import useToast from "../../hooks/useToast";
 import useTranslation from "../../hooks/useTranslation";
 
 export default function CategoryBoard({ category }) {
-  const { addTask, addSubtask, deleteTask, moveTask, patchTask, toggleChecklistItem } = useMemoStore();
+  const { addTask, addSubtask, deleteTask, moveTask, patchTask, toggleChecklistItem, addStatus, updateStatus, removeStatus } =
+    useMemoStore();
+  const statuses = useStatusSet(category.statuses);
+  const [groupToDelete, setGroupToDelete] = useState(null);
   const { tasks, rootTasks, subtasksByParent, allTags, stats, status, error, reload } = useCategoryTasks(category.id);
   const filter = useTaskFilters(category.id);
   const [filterBarOpen, setFilterBarOpen] = useState(() => filter.filters.length > 0);
@@ -34,11 +38,11 @@ export default function CategoryBoard({ category }) {
 
   const filterOptions = useMemo(
     () => ({
-      status: COLUMNS.map((column) => column.id),
+      status: statuses.columns.map((column) => column.id),
       priority: PRIORITIES.map((priority) => priority.id),
       tags: allTags,
     }),
-    [allTags]
+    [allTags, statuses]
   );
 
   // Board menampilkan task induk dan sub-task sebagai kartu. List dan Timeline tetap hierarkis:
@@ -111,7 +115,7 @@ export default function CategoryBoard({ category }) {
   const isLoading = status === LOAD_STATUS.LOADING;
 
   // Task baru langsung dibuat dengan judul default, lalu diedit di panel samping.
-  const createTask = async (targetStatus = STATUS.NEW) => {
+  const createTask = async (targetStatus) => {
     if (creating) return;
     setCreating(true);
     try {
@@ -163,9 +167,14 @@ export default function CategoryBoard({ category }) {
         onCreate={createTask}
         onDelete={deleteTask}
         onToggleChecklist={toggleChecklistItem}
+        onAddGroup={(name) => addStatus(category.id, { name })}
+        onUpdateGroup={(key, changes) => updateStatus(category.id, key, changes)}
+        onDeleteGroup={setGroupToDelete}
       />
     );
   };
+
+  const groupTaskCount = groupToDelete ? tasks.filter((task) => task.status === groupToDelete).length : 0;
 
   const renderContent = () => {
     if (isLoading) {
@@ -234,6 +243,7 @@ export default function CategoryBoard({ category }) {
   };
 
   return (
+    <StatusContext.Provider value={statuses}>
     <div className="flex h-full">
       <div className="min-w-0 flex-1 overflow-y-auto">
         <div className="px-6 sm:px-10 lg:px-16 xl:px-24 py-10 lg:py-14">
@@ -276,6 +286,14 @@ export default function CategoryBoard({ category }) {
         }
         confirmLabel={t("common.delete")}
       />
+
+      <DeleteGroupDialog
+        groupKey={groupToDelete}
+        taskCount={groupTaskCount}
+        onClose={() => setGroupToDelete(null)}
+        onConfirm={(key, moveTo) => removeStatus(category.id, key, moveTo)}
+      />
     </div>
+    </StatusContext.Provider>
   );
 }

@@ -282,6 +282,45 @@ describe("Tasks", () => {
     assert.equal((await api(owner.token).patch(`/api/tasks/${task.id}`, { checklistTitle: "x".repeat(61) })).status, 400);
   });
 
+  test("grup status: tambah, ubah, pindah task, dan hapus dengan grup tujuan", async () => {
+    const category = (await api(owner.token).get(`/api/categories/${categoryId}`)).body.data;
+    assert.deepEqual(category.statuses.map((status) => status.key).slice(0, 3), ["new", "progress", "complete"]);
+
+    const created = await api(owner.token).post(`/api/categories/${categoryId}/statuses`, { name: "Review", color: "violet" });
+    assert.equal(created.status, 201);
+    const key = created.body.data.key;
+    assert.equal(created.body.data.statuses.at(-1).name, "Review");
+
+    const renamed = await api(owner.token).patch(`/api/categories/${categoryId}/statuses/${key}`, { name: "QA", kind: "complete" });
+    assert.equal(renamed.body.data.statuses.find((status) => status.key === key).kind, "complete");
+
+    const task = await createTask("Masuk QA");
+    assert.equal((await api(owner.token).patch(`/api/tasks/${task.id}/move`, { status: key })).body.data.status, key);
+    assert.equal((await api(owner.token).patch(`/api/tasks/${task.id}/move`, { status: "tidak-ada" })).status, 400);
+
+    const noTarget = await api(owner.token).delete(`/api/categories/${categoryId}/statuses/${key}`);
+    assert.equal(noTarget.body.error.code, "MOVE_TARGET_REQUIRED");
+
+    const removed = await api(owner.token).delete(`/api/categories/${categoryId}/statuses/${key}?moveTo=progress`);
+    assert.equal(removed.status, 200);
+    assert.equal(removed.body.data.movedTasks, 1);
+    assert.ok((await titlesByStatus("progress")).includes("Masuk QA"));
+
+    const stranger404 = await api(stranger.token).post(`/api/categories/${categoryId}/statuses`, { name: "X" });
+    assert.equal(stranger404.status, 404);
+  });
+
+  test("grup terakhir tidak bisa dihapus dan task baru masuk ke grup pertama", async () => {
+    const own = (await api(owner.token).post("/api/categories", { name: "Satu grup" })).body.data;
+    await api(owner.token).delete(`/api/categories/${own.id}/statuses/new`);
+    await api(owner.token).delete(`/api/categories/${own.id}/statuses/progress`);
+    const last = await api(owner.token).delete(`/api/categories/${own.id}/statuses/complete`);
+    assert.equal(last.body.error.code, "LAST_STATUS");
+
+    const task = await api(owner.token).post(`/api/categories/${own.id}/tasks`, { title: "Langsung selesai" });
+    assert.equal(task.body.data.status, "complete");
+  });
+
   test("hapus task dan kategori (cascade)", async () => {
     const task = await createTask("Hapus saya");
 

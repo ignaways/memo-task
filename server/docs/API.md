@@ -44,7 +44,10 @@ Endpoint `DELETE` yang berhasil mengembalikan `204 No Content` tanpa body.
 | PATCH | `/categories/:categoryId` | Ya | Mengubah kategori |
 | DELETE | `/categories/:categoryId` | Ya | Menghapus kategori beserta seluruh task-nya |
 | GET | `/categories/:categoryId/tasks` | Ya | Daftar task dan sub-task dalam kategori |
-| POST | `/categories/:categoryId/tasks` | Ya | Membuat task di kolom New |
+| POST | `/categories/:categoryId/tasks` | Ya | Membuat task di grup pertama kategori |
+| POST | `/categories/:categoryId/statuses` | Ya | Menambah grup (kolom board) |
+| PATCH | `/categories/:categoryId/statuses/:statusKey` | Ya | Mengubah nama, warna, atau jenis grup |
+| DELETE | `/categories/:categoryId/statuses/:statusKey` | Ya | Menghapus grup, task di dalamnya dipindah ke grup lain |
 | POST | `/tasks/:taskId/subtasks` | Ya | Membuat sub-task di bawah task induk |
 | PATCH | `/tasks/:taskId` | Ya | Mengubah detail task |
 | PATCH | `/tasks/:taskId/move` | Ya | Memindahkan status dan/atau urutan task |
@@ -74,6 +77,12 @@ Endpoint `DELETE` yang berhasil mengembalikan `204 No Content` tanpa body.
   "icon": "book",
   "color": "#f59e0b",
   "taskCount": 4,
+  "statuses": [
+    { "key": "new", "name": null, "color": "sky", "kind": "todo" },
+    { "key": "progress", "name": null, "color": "amber", "kind": "progress" },
+    { "key": "s3f9a1c2b7e", "name": "Review", "color": "violet", "kind": "progress" },
+    { "key": "complete", "name": null, "color": "emerald", "kind": "complete" }
+  ],
   "createdAt": "2026-10-22T07:30:00.000Z",
   "updatedAt": "2026-10-22T07:30:00.000Z"
 }
@@ -198,6 +207,37 @@ Kirim minimal satu dari field `name`, `description`, `icon`, dan `color`. Respon
 
 Response `204`. Seluruh task dan checklist di dalamnya ikut terhapus.
 
+## Grup Status
+
+Setiap kategori punya daftar grup sendiri (kolom board), dikembalikan di field `statuses` pada objek Category sesuai urutan kolom. `key` grup inilah yang disimpan di `status` task.
+
+| Field | Keterangan |
+| --- | --- |
+| `key` | ID grup di dalam kategori. Grup default memakai `new`, `progress`, `complete`; grup baru mendapat key acak |
+| `name` | Nama grup, maksimal 40 karakter. `null` pada grup default berarti frontend memakai label terjemahan |
+| `color` | Salah satu dari `stone`, `sky`, `amber`, `emerald`, `rose`, `violet`, `pink`, `teal`, `orange`, `indigo` |
+| `kind` | `todo`, `progress`, atau `complete`. Task di grup `complete` dihitung selesai (progress kategori, coretan judul, badge deadline) |
+
+Kategori baru selalu dibuat dengan tiga grup default, dan kategori minimal memiliki satu grup.
+
+### `POST /categories/:categoryId/statuses`
+
+```json
+{ "name": "Review", "color": "violet", "kind": "progress" }
+```
+
+Hanya `name` yang wajib (default `color` = `stone`, `kind` = `progress`). Grup ditambahkan di paling kanan. Response `201`: `{ "key": "s3f9a1c2b7e", "statuses": [...] }`.
+
+### `PATCH /categories/:categoryId/statuses/:statusKey`
+
+Kirim satu atau lebih dari `name`, `color`, `kind`. Response `200`: `{ "statuses": [...] }`.
+
+### `DELETE /categories/:categoryId/statuses/:statusKey?moveTo=<key>`
+
+Jika grup berisi task, query `moveTo` wajib diisi dengan key grup tujuan. Task dipindah ke bawah task yang sudah ada di grup tujuan dengan urutan relatifnya tetap. Response `200`: `{ "movedTasks": 3, "statuses": [...] }`.
+
+Error: `400 MOVE_TARGET_REQUIRED` jika grup berisi task tetapi `moveTo` kosong, `400 INVALID_STATUS` jika `moveTo` tidak ada di kategori atau sama dengan grup yang dihapus, `400 LAST_STATUS` jika grup adalah satu-satunya grup, `404 STATUS_NOT_FOUND` jika grup tidak ada.
+
 ## Tasks
 
 ### `GET /categories/:categoryId/tasks`
@@ -218,7 +258,7 @@ Response `200` berisi array Task milik kategori tersebut, diurutkan berdasarkan 
 }
 ```
 
-Hanya `title` yang wajib. Default: `priority` = `medium`, `icon`, `startDate`, dan `deadline` = `null`, `tags` dan `checklist` = `[]`. Task baru selalu masuk ke kolom `new` di posisi paling bawah.
+Hanya `title` yang wajib. Default: `priority` = `medium`, `icon`, `startDate`, dan `deadline` = `null`, `tags` dan `checklist` = `[]`. Task baru selalu masuk ke grup pertama kategori di posisi paling bawah.
 
 Response `201` berisi Task.
 
@@ -264,7 +304,7 @@ Memindahkan task ke kolom dan posisi tertentu. Endpoint ini dipanggil setiap kal
 
 | Field | Keterangan |
 | --- | --- |
-| `status` | Kolom tujuan |
+| `status` | Key grup tujuan, harus ada di kategori task (`400 INVALID_STATUS` jika tidak) |
 | `beforeId` | ID task yang akan berada tepat di **bawah** task yang dipindah. Isi `null` atau jangan dikirim untuk menaruh task di paling bawah kolom |
 
 Untuk sub-task, urutan hanya dihitung di antara sub-task dengan parent yang sama, sehingga mengubah status sub-task tidak menggeser kartu di board.
@@ -299,11 +339,12 @@ Response `204`. Error: `404 TASK_NOT_FOUND`.
 | 400 | `INVALID_JSON` | Body bukan JSON yang valid |
 | 400 | `INVALID_POSITION` | Parameter move tidak masuk akal |
 | 400 | `SUBTASK_DEPTH_EXCEEDED` | Mencoba membuat sub-task di bawah sub-task |
+| 400 | `INVALID_STATUS`, `MOVE_TARGET_REQUIRED`, `LAST_STATUS` | Grup tujuan tidak valid, grup tujuan belum dipilih, atau menghapus grup terakhir |
 | 401 | `UNAUTHORIZED` | Header Authorization tidak ada |
 | 401 | `INVALID_TOKEN` | Token salah atau kedaluwarsa |
 | 401 | `INVALID_CREDENTIALS` | Email atau password salah |
 | 401 | `USER_NOT_FOUND` | Token valid tetapi akunnya sudah tidak ada |
-| 404 | `CATEGORY_NOT_FOUND`, `TASK_NOT_FOUND`, `CHECKLIST_ITEM_NOT_FOUND` | Data tidak ada atau bukan milik user |
+| 404 | `CATEGORY_NOT_FOUND`, `TASK_NOT_FOUND`, `CHECKLIST_ITEM_NOT_FOUND`, `STATUS_NOT_FOUND` | Data tidak ada atau bukan milik user |
 | 404 | `ROUTE_NOT_FOUND` | Endpoint tidak ada |
 | 409 | `EMAIL_TAKEN` | Email sudah terdaftar |
 | 413 | `PAYLOAD_TOO_LARGE` | Body lebih dari 100 KB |

@@ -1,4 +1,5 @@
 import { query, withTransaction } from "../../db/pool.js";
+import { assertStatusInCategory } from "../statuses/statuses.service.js";
 import AppError from "../../utils/AppError.js";
 import { assertOwnedCategory } from "../categories/categories.service.js";
 
@@ -85,13 +86,16 @@ export const listByCategory = async (userId, categoryId) => {
   return rows.map(toTask);
 };
 
+// Task baru masuk ke grup pertama kategori. Kategori lama tanpa baris grup tetap memakai 'new'.
+const FIRST_STATUS_SQL = `COALESCE((SELECT key FROM task_statuses WHERE category_id = $2 ORDER BY position, created_at LIMIT 1), 'new')`;
+
 // Urutan (position) dihitung per kelompok: kategori + status + parent yang sama.
 const insertTask = async (db, userId, categoryId, parentId, data) => {
   const { rows } = await db.query(
     `INSERT INTO tasks (user_id, category_id, parent_id, title, description, priority, start_date, deadline, tags, icon, checklist_title, status, position)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'new',
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, ${FIRST_STATUS_SQL},
        (SELECT COALESCE(MAX(position) + 1, 0) FROM tasks
-        WHERE category_id = $2 AND status = 'new' AND parent_id IS NOT DISTINCT FROM $3::uuid))
+        WHERE category_id = $2 AND status = ${FIRST_STATUS_SQL} AND parent_id IS NOT DISTINCT FROM $3::uuid))
      RETURNING id`,
     [userId, categoryId, parentId, data.title, data.description, data.priority, data.startDate, data.deadline, data.tags, data.icon, data.checklistTitle]
   );
@@ -146,6 +150,7 @@ export const move = async (userId, taskId, { status, beforeId }) =>
     const task = await lockTask(db, userId, taskId);
 
     if (beforeId === taskId) throw AppError.badRequest("beforeId tidak boleh sama dengan task yang dipindah.", "INVALID_POSITION");
+    await assertStatusInCategory(db, task.category_id, status);
 
     const { rows } = await db.query(
       `SELECT id FROM tasks

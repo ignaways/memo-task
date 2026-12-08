@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MemoContext } from "./MemoContext";
-import { categoryService } from "../services/categoryService";
+import { categoryService, statusService } from "../services/categoryService";
 import { taskService } from "../services/taskService";
 import { LOAD_STATUS } from "../constants/loadStatus";
 import useToast from "../hooks/useToast";
@@ -113,10 +113,56 @@ export default function MemoProvider({ children }) {
     [categories, toast, t]
   );
 
-  // Task baru selalu dibuat di kolom "new" oleh server; status lain dipindah setelahnya.
-  const addTask = useCallback(async (categoryId, data, status = "new") => {
+  const setStatuses = useCallback((categoryId, statuses) => {
+    setCategories((prev) => prev.map((item) => (item.id === categoryId ? { ...item, statuses } : item)));
+  }, []);
+
+  const addStatus = useCallback(
+    async (categoryId, data) => {
+      const result = await statusService.create(categoryId, data);
+      setStatuses(categoryId, result.statuses);
+      return result.key;
+    },
+    [setStatuses]
+  );
+
+  // Optimistic: nama, warna, dan jenis grup langsung berubah; dikembalikan dari server jika gagal.
+  const updateStatus = useCallback(
+    async (categoryId, key, changes) => {
+      const previous = categories.find((item) => item.id === categoryId)?.statuses ?? [];
+      setStatuses(
+        categoryId,
+        previous.map((status) => (status.key === key ? { ...status, ...changes } : status))
+      );
+      try {
+        const result = await statusService.update(categoryId, key, changes);
+        setStatuses(categoryId, result.statuses);
+      } catch (error) {
+        setStatuses(categoryId, previous);
+        toast.error(error.message);
+      }
+    },
+    [categories, setStatuses, toast]
+  );
+
+  const removeStatus = useCallback(
+    async (categoryId, key, moveTo) => {
+      const result = await statusService.remove(categoryId, key, moveTo);
+      setStatuses(categoryId, result.statuses);
+      if (result.movedTasks > 0) {
+        setTasks((prev) =>
+          prev.map((task) => (task.categoryId === categoryId && task.status === key ? { ...task, status: moveTo } : task))
+        );
+        loadTasks(categoryId);
+      }
+    },
+    [setStatuses, loadTasks]
+  );
+
+  // Server membuat task baru di grup pertama kategori; grup lain dipindah setelahnya.
+  const addTask = useCallback(async (categoryId, data, status) => {
     let task = await taskService.create(categoryId, data);
-    if (status !== "new") task = await taskService.move(task.id, status, null);
+    if (status && status !== task.status) task = await taskService.move(task.id, status, null);
     setTasks((prev) => [...prev, task]);
     return task;
   }, []);
@@ -233,6 +279,9 @@ export default function MemoProvider({ children }) {
       addCategory,
       updateCategory,
       deleteCategory,
+      addStatus,
+      updateStatus,
+      removeStatus,
       addTask,
       addSubtask,
       updateTask,
@@ -254,6 +303,9 @@ export default function MemoProvider({ children }) {
       addCategory,
       updateCategory,
       deleteCategory,
+      addStatus,
+      updateStatus,
+      removeStatus,
       addTask,
       addSubtask,
       updateTask,

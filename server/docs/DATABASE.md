@@ -9,6 +9,7 @@ erDiagram
     users ||--o{ categories : memiliki
     users ||--o{ tasks : memiliki
     categories ||--o{ tasks : berisi
+    categories ||--o{ task_statuses : memiliki
     tasks ||--o{ checklist_items : berisi
 
     users {
@@ -39,7 +40,7 @@ erDiagram
         varchar title
         varchar icon "nullable"
         text description
-        varchar status "new | progress | complete"
+        varchar status "key grup di task_statuses"
         varchar priority "low | medium | high"
         date start_date "nullable"
         date deadline "nullable"
@@ -48,6 +49,17 @@ erDiagram
         integer position
         timestamptz created_at
         timestamptz updated_at
+    }
+
+    task_statuses {
+        uuid id PK
+        uuid category_id FK
+        varchar key "unik per kategori"
+        varchar name "nullable"
+        varchar color
+        varchar kind "todo | progress | complete"
+        integer position
+        timestamptz created_at
     }
 
     checklist_items {
@@ -76,13 +88,17 @@ Kolom `icon` menyimpan kunci ikon (default `book`) atau satu emoji sebagai ikon 
 
 Kolom penting:
 
-- **`status` dan `priority`** dibatasi dengan `CHECK` constraint, jadi nilai di luar daftar ditolak oleh database walaupun lolos dari aplikasi.
+- **`priority`** dibatasi dengan `CHECK` constraint. **`status`** berisi `key` salah satu grup di `task_statuses` milik kategori yang sama. Karena relasinya berupa pasangan (kategori, key), validasinya dilakukan di service saat task dipindah.
 - **`deadline`** bertipe `DATE`, bukan `TIMESTAMPTZ`, karena deadline adalah tanggal kalender. Driver `pg` dikonfigurasi agar mengembalikan `DATE` sebagai string `YYYY-MM-DD`, sehingga tidak bergeser satu hari akibat konversi zona waktu.
 - **`parent_id`** membentuk hierarki task → sub-task (self reference, `ON DELETE CASCADE`). Kedalaman dibatasi satu level di service, bukan di database, karena `CHECK` tidak bisa membaca baris lain. Index `tasks_parent_idx (parent_id, status, position)` dipakai untuk mengurutkan sub-task di antara saudaranya.
 - **`start_date`** adalah tanggal mulai untuk timeline, dengan `deadline` sebagai tanggal akhir. Constraint `tasks_date_range_check` memastikan `start_date <= deadline` jika keduanya terisi.
 - **`tags`** bertipe `TEXT[]`. Tag hanya dipakai sebagai label dan filter di dalam satu kategori, jadi array sudah cukup dan lebih sederhana daripada tabel relasi tambahan.
 - **`user_id`** sengaja disimpan langsung di tabel ini (denormalisasi), walaupun sebenarnya bisa didapat lewat kategori. Dengan begitu pengecekan kepemilikan cukup `WHERE id = $1 AND user_id = $2` tanpa join.
 - **`position`** menyimpan urutan task di dalam kombinasi `(category_id, status)`.
+
+### `task_statuses`
+
+Grup status (kolom board) per kategori, diurutkan dengan `position`. Grup default memakai key `new`, `progress`, `complete` supaya data task lama tidak perlu diubah saat migrasi 006. `kind` menentukan arti grup: task di grup `complete` dihitung selesai. Menghapus grup memindahkan task di dalamnya ke grup tujuan dalam transaksi yang sama.
 
 ### `checklist_items`
 

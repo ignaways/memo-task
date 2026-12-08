@@ -4,7 +4,7 @@ import IconButton from "../ui/IconButton";
 import StatusBadge from "../ui/StatusBadge";
 import TaskIcon from "../ui/TaskIcon";
 import { ChevronLeftIcon, ChevronRightIcon, SubtaskIcon } from "../ui/Icons";
-import { STATUS, getColumn } from "../../constants/columns";
+import useStatuses from "../../hooks/useStatuses";
 import {
   addDays,
   diffInDays,
@@ -51,12 +51,13 @@ const shiftRange = (mode, range, days) => {
 
 function TimelineBar({ task, range, windowStart, isSelected, isDragging, onPointerDown, onKeyDown }) {
   const { t, locale } = useTranslation();
-  const column = getColumn(task.status);
+  const statuses = useStatuses();
+  const column = statuses.getColumn(task.status);
   const offset = diffInDays(windowStart, range.start);
   const span = diffInDays(range.start, range.end) + 1;
   const width = span * DAY_WIDTH - 6;
   const isNarrow = width < MIN_LABEL_WIDTH;
-  const isComplete = task.status === STATUS.COMPLETE;
+  const isComplete = statuses.isComplete(task.status);
   const dates = range.start === range.end ? formatShortDate(range.start, locale) : formatRange({ startDate: range.start, deadline: range.end }, locale);
 
   const label = (
@@ -110,6 +111,7 @@ function TimelineBar({ task, range, windowStart, isSelected, isDragging, onPoint
 
 export default function TimelineView({ tasks, subtasksByParent, selectedId, onOpen, onReschedule }) {
   const { t, locale } = useTranslation();
+  const statuses = useStatuses();
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [preview, setPreview] = useState(null);
   const dragRef = useRef(null);
@@ -350,7 +352,7 @@ export default function TimelineView({ tasks, subtasksByParent, selectedId, onOp
                 type="button"
                 onClick={() => onOpen(task)}
                 className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border border-l-4 border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-700 shadow-sm transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-400 ${
-                  getColumn(task.status).bar
+                  statuses.getColumn(task.status).bar
                 }`}
               >
                 {task.parentId && <SubtaskIcon size={12} className="shrink-0 text-stone-400" />}

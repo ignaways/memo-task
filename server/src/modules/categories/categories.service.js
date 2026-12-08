@@ -1,4 +1,5 @@
-import { query } from "../../db/pool.js";
+import { query, withTransaction } from "../../db/pool.js";
+import { STATUSES_JSON, ensureDefaultStatuses, insertDefaultStatuses } from "../statuses/statuses.service.js";
 import AppError from "../../utils/AppError.js";
 
 const toCategory = (row) => ({
@@ -8,12 +9,13 @@ const toCategory = (row) => ({
   icon: row.icon,
   color: row.color,
   taskCount: row.task_count ?? 0,
+  statuses: row.statuses ?? [],
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
 
 const SELECT_WITH_COUNT = `
-  SELECT c.*, COUNT(t.id)::int AS task_count
+  SELECT c.*, COUNT(t.id)::int AS task_count, ${STATUSES_JSON} AS statuses
   FROM categories c
   LEFT JOIN tasks t ON t.category_id = c.id AND t.parent_id IS NULL
 `;
@@ -24,6 +26,7 @@ export const assertOwnedCategory = async (db, userId, categoryId) => {
 };
 
 export const list = async (userId) => {
+  await ensureDefaultStatuses({ query }, userId);
   const { rows } = await query(
     `${SELECT_WITH_COUNT} WHERE c.user_id = $1 GROUP BY c.id ORDER BY c.created_at ASC`,
     [userId]
@@ -41,11 +44,15 @@ export const getById = async (userId, categoryId) => {
 };
 
 export const create = async (userId, { name, description, icon, color }) => {
-  const { rows } = await query(
-    "INSERT INTO categories (user_id, name, description, icon, color) VALUES ($1, $2, $3, $4, $5) RETURNING *",
-    [userId, name, description, icon, color]
-  );
-  return toCategory(rows[0]);
+  const id = await withTransaction(async (db) => {
+    const { rows } = await db.query(
+      "INSERT INTO categories (user_id, name, description, icon, color) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+      [userId, name, description, icon, color]
+    );
+    await insertDefaultStatuses(db, rows[0].id);
+    return rows[0].id;
+  });
+  return getById(userId, id);
 };
 
 export const update = async (userId, categoryId, changes) => {

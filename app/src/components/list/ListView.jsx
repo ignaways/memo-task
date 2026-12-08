@@ -4,7 +4,7 @@ import StatusBadge from "../ui/StatusBadge";
 import TagChip from "../ui/TagChip";
 import TaskIcon from "../ui/TaskIcon";
 import { ChevronDownIcon, ChevronRightIcon, PlusIcon, SubtaskIcon } from "../ui/Icons";
-import { STATUS } from "../../constants/columns";
+import useStatuses from "../../hooks/useStatuses";
 import { formatRange, getDeadlineState } from "../../utils/date";
 import useTranslation from "../../hooks/useTranslation";
 
@@ -12,10 +12,11 @@ const GRID = "grid grid-cols-[1fr_auto] items-center gap-3 md:grid-cols-[1fr_8re
 
 function TaskRow({ task, depth = 0, subtasks = [], expanded, isSelected, onToggleExpand, onOpen, onToggleComplete }) {
   const { t, locale } = useTranslation();
-  const isComplete = task.status === STATUS.COMPLETE;
+  const statuses = useStatuses();
+  const isComplete = statuses.isComplete(task.status);
   const range = formatRange(task, locale);
   const isOverdue = getDeadlineState(task.deadline, isComplete) === "overdue";
-  const done = subtasks.filter((item) => item.status === STATUS.COMPLETE).length;
+  const done = subtasks.filter((item) => statuses.isComplete(item.status)).length;
 
   return (
     <div
@@ -93,6 +94,7 @@ export default function ListView({
   onMove,
   onAddTask,
 }) {
+  const statuses = useStatuses();
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(() => new Set());
 
@@ -110,7 +112,7 @@ export default function ListView({
   const toggleAll = () =>
     setExpanded(allExpanded ? new Set() : new Set(parentsWithChildren.map((task) => task.id)));
 
-  const toggleComplete = (task) => onMove(task.id, task.status === STATUS.COMPLETE ? STATUS.NEW : STATUS.COMPLETE);
+  const toggleComplete = (task) => onMove(task.id, statuses.toggleTarget(task.status));
 
   return (
     <div className="mt-6">

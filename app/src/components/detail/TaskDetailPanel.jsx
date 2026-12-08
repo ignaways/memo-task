@@ -21,17 +21,12 @@ import {
   TargetIcon,
   TrashIcon,
 } from "../ui/Icons";
-import { STATUS } from "../../constants/columns";
+import { STATUS_KINDS } from "../../constants/columns";
+import useStatuses from "../../hooks/useStatuses";
 import { PRIORITIES, PRIORITY } from "../../constants/priorities";
 import { formatRange } from "../../utils/date";
 import { createId } from "../../utils/id";
 import useTranslation from "../../hooks/useTranslation";
-
-const STATUS_GROUPS = [
-  { id: "todo", status: STATUS.NEW },
-  { id: "inProgress", status: STATUS.PROGRESS },
-  { id: "complete", status: STATUS.COMPLETE },
-];
 
 const EMPTY_SUBTASK = {
   description: "",
@@ -111,6 +106,10 @@ const triggerClass =
 
 function StatusField({ status, onChange }) {
   const { t } = useTranslation();
+  const { columns } = useStatuses();
+  const groups = STATUS_KINDS.map((kind) => ({ kind, items: columns.filter((column) => column.kind === kind) })).filter(
+    (group) => group.items.length > 0
+  );
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
 
@@ -126,21 +125,27 @@ function StatusField({ status, onChange }) {
       }
     >
       <ul role="listbox" aria-label={t("detail.status")}>
-        {STATUS_GROUPS.map((group, index) => (
-          <li key={group.id} className={index > 0 ? "mt-1 border-t border-stone-100 pt-1" : ""}>
-            <p className="px-2 pt-1 pb-0.5 text-[11px] font-medium text-stone-400">{t(`detail.statusGroups.${group.id}`)}</p>
-            <button
-              type="button"
-              role="option"
-              aria-selected={status === group.status}
-              onClick={() => {
-                if (status !== group.status) onChange(group.status);
-                close();
-              }}
-              className={`flex w-full rounded-md px-2 py-1 hover:bg-stone-100 ${status === group.status ? "bg-stone-50" : ""}`}
-            >
-              <StatusBadge status={group.status} />
-            </button>
+        {groups.map((group, index) => (
+          <li key={group.kind} className={index > 0 ? "mt-1 border-t border-stone-100 pt-1" : ""}>
+            <p className="px-2 pt-1 pb-0.5 text-[11px] font-medium text-stone-400">{t(`board.statusKinds.${group.kind}`)}</p>
+            <ul>
+              {group.items.map((column) => (
+                <li key={column.id}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={status === column.id}
+                    onClick={() => {
+                      if (status !== column.id) onChange(column.id);
+                      close();
+                    }}
+                    className={`flex w-full rounded-md px-2 py-1 hover:bg-stone-100 ${status === column.id ? "bg-stone-50" : ""}`}
+                  >
+                    <StatusBadge status={column.id} />
+                  </button>
+                </li>
+              ))}
+            </ul>
           </li>
         ))}
       </ul>
@@ -322,7 +327,8 @@ function ChecklistEditor({ items, title, onTitleChange, onChange, onToggle }) {
 
 function SubtaskRow({ task, onToggle, onOpen }) {
   const { t, locale } = useTranslation();
-  const isComplete = task.status === STATUS.COMPLETE;
+  const { isComplete: isCompleteStatus } = useStatuses();
+  const isComplete = isCompleteStatus(task.status);
   const range = formatRange(task, locale);
 
   return (
@@ -372,7 +378,8 @@ export default function TaskDetailPanel({
   const titleRef = useRef(null);
   const panel = usePanelWidth();
   const isSubtask = Boolean(task.parentId);
-  const subtasksDone = subtasks.filter((item) => item.status === STATUS.COMPLETE).length;
+  const statuses = useStatuses();
+  const subtasksDone = subtasks.filter((item) => statuses.isComplete(item.status)).length;
   const patch = (changes) => onPatch(task.id, changes);
 
   useEffect(() => {
@@ -393,7 +400,7 @@ export default function TaskDetailPanel({
   }, [onClose]);
 
   const toggleSubtask = (subtask) =>
-    onMove(subtask.id, subtask.status === STATUS.COMPLETE ? STATUS.NEW : STATUS.COMPLETE);
+    onMove(subtask.id, statuses.toggleTarget(subtask.status));
 
   const submitDraft = async (event) => {
     event.preventDefault();

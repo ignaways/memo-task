@@ -5,7 +5,7 @@ import Popover from "../ui/Popover";
 import TaskIcon from "../ui/TaskIcon";
 import { ChevronDownIcon, ChevronRightIcon, FileIcon, MoreIcon, PencilIcon, PlusIcon, TrashIcon } from "../ui/Icons";
 import { LOAD_STATUS } from "../../constants/loadStatus";
-import { STATUS } from "../../constants/columns";
+import { useStatusSet } from "../../hooks/useStatuses";
 import useTranslation from "../../hooks/useTranslation";
 
 const rowAction =
@@ -25,6 +25,7 @@ export default function SidebarCategory({
   onDelete,
 }) {
   const { t } = useTranslation();
+  const { isComplete } = useStatusSet(category.statuses);
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
@@ -133,7 +134,7 @@ export default function SidebarCategory({
                     className="text-stone-500"
                     fallback={<FileIcon size={14} className="shrink-0 text-stone-400" />}
                   />
-                  <span className={`truncate ${task.status === STATUS.COMPLETE ? "text-stone-400 line-through" : ""}`}>
+                  <span className={`truncate ${isComplete(task.status) ? "text-stone-400 line-through" : ""}`}>
                     {task.title}
                   </span>
                 </Link>

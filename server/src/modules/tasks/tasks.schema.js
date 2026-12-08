@@ -1,7 +1,7 @@
 import { z } from "zod";
+import { statusKey } from "../statuses/statuses.schema.js";
 import { CATEGORY_ICONS, isSingleEmoji } from "../categories/categories.schema.js";
 
-export const STATUSES = ["new", "progress", "complete"];
 export const PRIORITIES = ["low", "medium", "high"];
 
 const title = z.string({ error: "Title wajib diisi." }).trim().min(1, "Title wajib diisi.").max(150, "Title maksimal 150 karakter.");
@@ -85,7 +85,7 @@ export const updateTaskSchema = z
   .refine(hasValidRange, DATE_RANGE_ERROR);
 
 export const moveTaskSchema = z.object({
-  status: z.enum(STATUSES, { error: "Status harus new, progress, atau complete." }),
+  status: statusKey,
   beforeId: z.uuid("ID task tujuan tidak valid.").nullable().default(null),
 });
 

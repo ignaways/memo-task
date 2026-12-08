@@ -3,11 +3,16 @@ import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import SortableTaskCard from "./SortableTaskCard";
 import EmptyColumn from "./EmptyColumn";
 import { toColumnId } from "../../constants/dnd";
+import GroupMenu from "./GroupMenu";
 import { PlusIcon } from "../ui/Icons";
 import useTranslation from "../../hooks/useTranslation";
 
 export default function Column({
   column,
+  title,
+  canDelete,
+  onUpdateGroup,
+  onDeleteGroup,
   taskIds,
   taskMap,
   isHighlighted,
@@ -23,25 +28,35 @@ export default function Column({
   onToggleChecklist,
 }) {
   const { t } = useTranslation();
-  const title = t(`columns.${column.id}`);
   const { setNodeRef } = useDroppable({ id: toColumnId(column.id) });
   const tasks = taskIds.map((id) => taskMap.get(id)).filter(Boolean);
 
   return (
     <section
       aria-label={title}
-      className={`flex w-72 shrink-0 flex-col rounded-xl p-2.5 transition duration-200 ${column.soft} ${
+      className={`flex w-72 shrink-0 flex-col rounded-xl border p-2.5 transition duration-200 ${column.soft} ${column.border} ${
         isHighlighted ? `ring-2 ${column.ring}` : ""
       }`}
     >
       <header className="mb-2.5 flex items-center gap-2 px-1">
-        <h2 className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ${column.pill}`}>
-          <span className={`h-1.5 w-1.5 rounded-full ${column.dot}`} />
-          {title}
+        <h2 className={`inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ${column.pill}`}>
+          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${column.dot}`} />
+          <span className="truncate">{title}</span>
         </h2>
         <span key={tasks.length} className="animate-pop-in text-xs font-medium text-stone-500">
           {tasks.length}
         </span>
+        {onUpdateGroup && (
+          <div className="ml-auto">
+            <GroupMenu
+              column={column}
+              label={title}
+              canDelete={canDelete}
+              onUpdate={(changes) => onUpdateGroup(column.id, changes)}
+              onDelete={() => onDeleteGroup(column.id)}
+            />
+          </div>
+        )}
       </header>
 
       <SortableContext id={column.id} items={taskIds} strategy={verticalListSortingStrategy}>
