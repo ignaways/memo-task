@@ -10,6 +10,11 @@ export const create = async (req, res) => {
   res.status(201).json({ data: task });
 };
 
+export const createSubtask = async (req, res) => {
+  const task = await taskService.createSubtask(req.user.id, req.valid.params.taskId, req.valid.body);
+  res.status(201).json({ data: task });
+};
+
 export const update = async (req, res) => {
   const task = await taskService.update(req.user.id, req.valid.params.taskId, req.valid.body);
   res.json({ data: task });

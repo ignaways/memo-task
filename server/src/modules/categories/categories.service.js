@@ -15,7 +15,7 @@ const toCategory = (row) => ({
 const SELECT_WITH_COUNT = `
   SELECT c.*, COUNT(t.id)::int AS task_count
   FROM categories c
-  LEFT JOIN tasks t ON t.category_id = c.id
+  LEFT JOIN tasks t ON t.category_id = c.id AND t.parent_id IS NULL
 `;
 
 export const assertOwnedCategory = async (db, userId, categoryId) => {

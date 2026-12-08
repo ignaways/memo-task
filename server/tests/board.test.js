@@ -173,6 +173,85 @@ describe("Tasks", () => {
     assert.equal((await api(stranger.token).patch(`/api/tasks/${task.id}/move`, { status: "complete" })).status, 404);
   });
 
+  test("membuat sub-task di bawah task induk", async () => {
+    const parent = await createTask("Induk", { startDate: "2026-11-01", deadline: "2026-11-10" });
+    assert.equal(parent.parentId, null);
+    assert.equal(parent.startDate, "2026-11-01");
+
+    const first = await api(owner.token).post(`/api/tasks/${parent.id}/subtasks`, {
+      title: "Sub 1",
+      priority: "high",
+      tags: ["#Detail"],
+      checklist: [{ text: "langkah" }],
+    });
+    assert.equal(first.status, 201);
+    assert.equal(first.body.data.parentId, parent.id);
+    assert.equal(first.body.data.categoryId, categoryId);
+    assert.deepEqual(first.body.data.tags, ["detail"]);
+    assert.equal(first.body.data.checklist.length, 1);
+
+    const second = await api(owner.token).post(`/api/tasks/${parent.id}/subtasks`, { title: "Sub 2" });
+    assert.equal(second.body.data.position, 1);
+
+    const category = await api(owner.token).get(`/api/categories/${categoryId}`);
+    const all = await api(owner.token).get(`/api/categories/${categoryId}/tasks`);
+    const topLevel = all.body.data.filter((task) => task.parentId === null);
+    assert.equal(category.body.data.taskCount, topLevel.length);
+  });
+
+  test("sub-task tidak bisa punya sub-task dan task orang lain ditolak", async () => {
+    const parent = await createTask("Induk 2");
+    const child = await api(owner.token).post(`/api/tasks/${parent.id}/subtasks`, { title: "Anak" });
+
+    const nested = await api(owner.token).post(`/api/tasks/${child.body.data.id}/subtasks`, { title: "Cucu" });
+    assert.equal(nested.status, 400);
+    assert.equal(nested.body.error.code, "SUBTASK_DEPTH_EXCEEDED");
+
+    assert.equal((await api(stranger.token).post(`/api/tasks/${parent.id}/subtasks`, { title: "Hack" })).status, 404);
+  });
+
+  test("move sub-task hanya mengurutkan di antara saudaranya", async () => {
+    const parent = await createTask("Induk 3");
+    const a = (await api(owner.token).post(`/api/tasks/${parent.id}/subtasks`, { title: "A" })).body.data;
+    const b = (await api(owner.token).post(`/api/tasks/${parent.id}/subtasks`, { title: "B" })).body.data;
+
+    const moved = await api(owner.token).patch(`/api/tasks/${b.id}/move`, { status: "new", beforeId: a.id });
+    assert.equal(moved.status, 200);
+    assert.equal(moved.body.data.position, 0);
+
+    const { rows } = await pool.query("SELECT position FROM tasks WHERE id = $1", [parent.id]);
+    assert.equal(rows[0].position, parent.position);
+  });
+
+  test("hapus task induk ikut menghapus sub-task", async () => {
+    const parent = await createTask("Induk 4");
+    const child = (await api(owner.token).post(`/api/tasks/${parent.id}/subtasks`, { title: "Anak" })).body.data;
+
+    assert.equal((await api(owner.token).delete(`/api/tasks/${parent.id}`)).status, 204);
+    const { rows } = await pool.query("SELECT count(*)::int AS total FROM tasks WHERE id = $1", [child.id]);
+    assert.equal(rows[0].total, 0);
+  });
+
+  test("validasi rentang tanggal mulai dan deadline", async () => {
+    const invalid = await api(owner.token).post(`/api/categories/${categoryId}/tasks`, {
+      title: "Terbalik",
+      startDate: "2026-11-10",
+      deadline: "2026-11-01",
+    });
+    assert.equal(invalid.status, 400);
+
+    const task = await createTask("Jadwal", { startDate: "2026-11-01", deadline: "2026-11-05" });
+
+    const shifted = await api(owner.token).patch(`/api/tasks/${task.id}`, { startDate: "2026-11-03", deadline: "2026-11-08" });
+    assert.equal(shifted.status, 200);
+    assert.equal(shifted.body.data.startDate, "2026-11-03");
+    assert.equal(shifted.body.data.deadline, "2026-11-08");
+
+    const partial = await api(owner.token).patch(`/api/tasks/${task.id}`, { startDate: "2026-11-20" });
+    assert.equal(partial.status, 400);
+    assert.equal(partial.body.error.details[0].field, "startDate");
+  });
+
   test("hapus task dan kategori (cascade)", async () => {
     const task = await createTask("Hapus saya");
 

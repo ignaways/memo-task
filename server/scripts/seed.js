@@ -27,12 +27,18 @@ const CATEGORIES = [
         description: "Membahas normalisasi database sampai bentuk BCNF beserta contoh kasus.",
         status: "new",
         priority: "high",
+        startDate: addDays(-4),
         deadline: addDays(2),
         tags: ["basis-data", "makalah"],
         checklist: [
           ["Cari referensi jurnal", true],
           ["Susun kerangka makalah", false],
           ["Buat contoh kasus normalisasi", false],
+        ],
+        subtasks: [
+          { title: "Bab 1 - Pendahuluan", status: "complete", priority: "medium", startDate: addDays(-4), deadline: addDays(-2) },
+          { title: "Bab 2 - Studi kasus BCNF", status: "progress", priority: "high", startDate: addDays(-1), deadline: addDays(1) },
+          { title: "Review dan kumpulkan", status: "new", priority: "medium", startDate: addDays(2), deadline: addDays(2) },
         ],
       },
       {
@@ -49,6 +55,7 @@ const CATEGORIES = [
         description: "Membuat wireframe dan prototype di Figma.",
         status: "progress",
         priority: "high",
+        startDate: addDays(-8),
         deadline: addDays(-1),
         tags: ["ui-ux", "project"],
         checklist: [
@@ -78,6 +85,7 @@ const CATEGORIES = [
         description: "Pisahkan logic token ke service tersendiri dan tambahkan refresh token.",
         status: "progress",
         priority: "high",
+        startDate: addDays(-5),
         deadline: addDays(0),
         tags: ["backend", "security"],
         checklist: [
@@ -85,12 +93,17 @@ const CATEGORIES = [
           ["Implementasi refresh token", false],
           ["Update unit test", false],
         ],
+        subtasks: [
+          { title: "Pisahkan token service", status: "complete", priority: "high", startDate: addDays(-5), deadline: addDays(-3) },
+          { title: "Endpoint refresh token", status: "progress", priority: "high", startDate: addDays(-2), deadline: addDays(0) },
+        ],
       },
       {
         title: "Rapat sprint planning",
         description: "Siapkan daftar backlog dan estimasi story point.",
         status: "new",
         priority: "medium",
+        startDate: addDays(1),
         deadline: addDays(3),
         tags: ["meeting", "planning"],
         checklist: [],
@@ -107,6 +120,43 @@ const CATEGORIES = [
     ],
   },
 ];
+
+const insertTasks = async (db, userId, categoryId, parentId, tasks) => {
+  const positions = {};
+
+  for (const task of tasks) {
+    positions[task.status] = (positions[task.status] ?? -1) + 1;
+    const inserted = await db.query(
+      `INSERT INTO tasks (user_id, category_id, parent_id, title, description, status, priority, start_date, deadline, tags, position)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+      [
+        userId,
+        categoryId,
+        parentId,
+        task.title,
+        task.description ?? "",
+        task.status,
+        task.priority,
+        task.startDate ?? null,
+        task.deadline ?? null,
+        task.tags ?? [],
+        positions[task.status],
+      ]
+    );
+    const taskId = inserted.rows[0].id;
+
+    for (const [index, [text, done]] of (task.checklist ?? []).entries()) {
+      await db.query("INSERT INTO checklist_items (task_id, text, done, position) VALUES ($1, $2, $3, $4)", [
+        taskId,
+        text,
+        done,
+        index,
+      ]);
+    }
+
+    if (task.subtasks) await insertTasks(db, userId, categoryId, taskId, task.subtasks);
+  }
+};
 
 const seed = async () => {
   await runMigrations();
@@ -130,26 +180,7 @@ const seed = async () => {
         "INSERT INTO categories (user_id, name, description, icon, color) VALUES ($1, $2, $3, $4, $5) RETURNING id",
         [userId, category.name, category.description, category.icon, category.color]
       );
-      const categoryId = created.rows[0].id;
-      const positions = {};
-
-      for (const task of category.tasks) {
-        positions[task.status] = (positions[task.status] ?? -1) + 1;
-        const insertedTask = await db.query(
-          `INSERT INTO tasks (user_id, category_id, title, description, status, priority, deadline, tags, position)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
-          [userId, categoryId, task.title, task.description, task.status, task.priority, task.deadline, task.tags, positions[task.status]]
-        );
-
-        for (const [index, [text, done]] of task.checklist.entries()) {
-          await db.query("INSERT INTO checklist_items (task_id, text, done, position) VALUES ($1, $2, $3, $4)", [
-            insertedTask.rows[0].id,
-            text,
-            done,
-            index,
-          ]);
-        }
-      }
+      await insertTasks(db, userId, created.rows[0].id, null, category.tasks);
     }
 
     console.log(`Seed selesai. Login dengan ${DEMO_USER.email} / ${DEMO_USER.password}`);

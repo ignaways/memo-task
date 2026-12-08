@@ -35,10 +35,12 @@ erDiagram
         uuid id PK
         uuid user_id FK
         uuid category_id FK
+        uuid parent_id FK "nullable, self reference"
         varchar title
         text description
         varchar status "new | progress | complete"
         varchar priority "low | medium | high"
+        date start_date "nullable"
         date deadline "nullable"
         text_array tags
         integer position
@@ -74,6 +76,8 @@ Kolom penting:
 
 - **`status` dan `priority`** dibatasi dengan `CHECK` constraint, jadi nilai di luar daftar ditolak oleh database walaupun lolos dari aplikasi.
 - **`deadline`** bertipe `DATE`, bukan `TIMESTAMPTZ`, karena deadline adalah tanggal kalender. Driver `pg` dikonfigurasi agar mengembalikan `DATE` sebagai string `YYYY-MM-DD`, sehingga tidak bergeser satu hari akibat konversi zona waktu.
+- **`parent_id`** membentuk hierarki task → sub-task (self reference, `ON DELETE CASCADE`). Kedalaman dibatasi satu level di service, bukan di database, karena `CHECK` tidak bisa membaca baris lain. Index `tasks_parent_idx (parent_id, status, position)` dipakai untuk mengurutkan sub-task di antara saudaranya.
+- **`start_date`** adalah tanggal mulai untuk timeline, dengan `deadline` sebagai tanggal akhir. Constraint `tasks_date_range_check` memastikan `start_date <= deadline` jika keduanya terisi.
 - **`tags`** bertipe `TEXT[]`. Tag hanya dipakai sebagai label dan filter di dalam satu kategori, jadi array sudah cukup dan lebih sederhana daripada tabel relasi tambahan.
 - **`user_id`** sengaja disimpan langsung di tabel ini (denormalisasi), walaupun sebenarnya bisa didapat lewat kategori. Dengan begitu pengecekan kepemilikan cukup `WHERE id = $1 AND user_id = $2` tanpa join.
 - **`position`** menyimpan urutan task di dalam kombinasi `(category_id, status)`.

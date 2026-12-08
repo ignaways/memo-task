@@ -3,21 +3,27 @@ import TagChip from "../ui/TagChip";
 import PriorityBadge from "../ui/PriorityBadge";
 import DeadlineBadge from "../ui/DeadlineBadge";
 import TaskChecklist from "./TaskChecklist";
-import { ChevronLeftIcon, ChevronRightIcon, PencilIcon, TrashIcon } from "../ui/Icons";
+import { ChevronLeftIcon, ChevronRightIcon, PencilIcon, SubtaskIcon, TrashIcon } from "../ui/Icons";
 import { COLUMNS, STATUS, getColumnIndex } from "../../constants/columns";
 import useTranslation from "../../hooks/useTranslation";
 
 const noop = () => {};
 
-const getStateClass = ({ isOverlay, isPlaceholder, isRemoving, isEntering }) => {
+const INTERACTIVE_SELECTOR = "button, input, label, a, textarea, select";
+
+const getStateClass = ({ isOverlay, isPlaceholder, isRemoving, isEntering, isSelected }) => {
   if (isOverlay) return "cursor-grabbing border-primary-200 shadow-2xl shadow-primary-900/20 animate-lift";
   if (isPlaceholder) return "border-dashed border-primary-300 bg-primary-50 shadow-none";
   if (isRemoving) return "pointer-events-none border-stone-200 animate-card-out";
-  return `cursor-grab border-stone-200 shadow-sm hover:border-stone-300 hover:shadow-md ${isEntering ? "animate-card-in" : ""}`;
+  const border = isSelected ? "border-primary-500 ring-1 ring-primary-500" : "border-stone-200 hover:border-stone-300";
+  return `cursor-grab ${border} shadow-sm hover:shadow-md ${isEntering ? "animate-card-in" : ""}`;
 };
 
 export default function TaskCard({
   task,
+  subtasks = [],
+  parentTitle = null,
+  isSelected = false,
   nodeRef,
   style,
   dragProps,
@@ -30,12 +36,19 @@ export default function TaskCard({
   onEdit = noop,
   onDelete = noop,
   onToggleChecklist = noop,
+  onOpen = noop,
 }) {
   const { t } = useTranslation();
   const index = getColumnIndex(task.status);
   const prev = COLUMNS[index - 1];
   const next = COLUMNS[index + 1];
   const isComplete = task.status === STATUS.COMPLETE;
+  const subtasksDone = subtasks.filter((item) => item.status === STATUS.COMPLETE).length;
+
+  const handleClick = (event) => {
+    if (isOverlay || event.target.closest(INTERACTIVE_SELECTOR)) return;
+    onOpen(task);
+  };
 
   return (
     <article
@@ -43,8 +56,9 @@ export default function TaskCard({
       style={style}
       {...dragProps}
       onAnimationEnd={onAnimationEnd}
+      onClick={handleClick}
       className={`group relative touch-manipulation select-none rounded-xl border bg-white p-4 transition-[box-shadow,border-color] focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-400 ${getStateClass(
-        { isOverlay, isPlaceholder, isRemoving, isEntering }
+        { isOverlay, isPlaceholder, isRemoving, isEntering, isSelected }
       )}`}
     >
       <div className={isPlaceholder ? "opacity-0" : ""}>
@@ -60,12 +74,24 @@ export default function TaskCard({
           </div>
         </div>
 
-        <h3
-          className={`mt-2 text-sm font-semibold leading-snug text-stone-900 ${
-            isComplete ? "line-through decoration-stone-400" : ""
-          }`}
-        >
-          {task.title}
+        {parentTitle && (
+          <p className="mt-2 flex items-center gap-1 text-xs text-stone-500">
+            <SubtaskIcon size={12} className="shrink-0" />
+            <span className="truncate">{parentTitle}</span>
+          </p>
+        )}
+
+        <h3 className={`${parentTitle ? "mt-1" : "mt-2"} text-sm font-semibold leading-snug text-stone-900`}>
+          <button
+            type="button"
+            onClick={() => onOpen(task)}
+            aria-label={t("board.openTask", { title: task.title })}
+            className={`rounded text-left hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-400 ${
+              isComplete ? "line-through decoration-stone-400" : ""
+            }`}
+          >
+            {task.title}
+          </button>
         </h3>
 
         {task.description && (
@@ -79,6 +105,21 @@ export default function TaskCard({
             {task.tags.map((tag) => (
               <TagChip key={tag} tag={tag} />
             ))}
+          </div>
+        )}
+
+        {subtasks.length > 0 && (
+          <div className="mt-3 flex items-center gap-2 text-xs font-medium text-stone-600">
+            <SubtaskIcon size={14} />
+            <span className={subtasksDone === subtasks.length ? "text-emerald-600" : ""}>
+              {t("board.subtasks", { done: subtasksDone, total: subtasks.length })}
+            </span>
+            <span className="h-1 flex-1 overflow-hidden rounded-full bg-stone-200">
+              <span
+                className="block h-full rounded-full bg-emerald-500 transition-all"
+                style={{ width: `${Math.round((subtasksDone / subtasks.length) * 100)}%` }}
+              />
+            </span>
           </div>
         )}
 

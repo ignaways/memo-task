@@ -3,6 +3,7 @@ import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import SortableTaskCard from "./SortableTaskCard";
 import EmptyColumn from "./EmptyColumn";
 import { toColumnId } from "../../constants/dnd";
+import { PlusIcon } from "../ui/Icons";
 import useTranslation from "../../hooks/useTranslation";
 
 export default function Column({
@@ -11,7 +12,12 @@ export default function Column({
   taskMap,
   isHighlighted,
   isFiltering,
+  subtasksByParent,
+  taskTitles,
+  selectedId,
+  onOpen,
   onMove,
+  onCreate,
   onEdit,
   onDelete,
   onToggleChecklist,
@@ -24,29 +30,30 @@ export default function Column({
   return (
     <section
       aria-label={title}
-      className={`flex min-h-96 flex-col rounded-2xl p-3 transition duration-200 ${
-        isHighlighted ? `${column.soft} ring-2 ${column.ring}` : "bg-stone-100"
+      className={`flex w-72 shrink-0 flex-col rounded-xl p-2.5 transition duration-200 ${column.soft} ${
+        isHighlighted ? `ring-2 ${column.ring}` : ""
       }`}
     >
-      <header className="mb-3 flex items-center justify-between px-1">
-        <div className="flex items-center gap-2">
-          <span className={`h-2.5 w-2.5 rounded-full ${column.dot}`} />
-          <h2 className="text-sm font-semibold text-stone-800">{title}</h2>
-        </div>
-        <span
-          key={tasks.length}
-          className="animate-pop-in rounded-md bg-white px-2 py-0.5 text-xs font-medium text-stone-500"
-        >
+      <header className="mb-2.5 flex items-center gap-2 px-1">
+        <h2 className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ${column.pill}`}>
+          <span className={`h-1.5 w-1.5 rounded-full ${column.dot}`} />
+          {title}
+        </h2>
+        <span key={tasks.length} className="animate-pop-in text-xs font-medium text-stone-500">
           {tasks.length}
         </span>
       </header>
 
       <SortableContext id={column.id} items={taskIds} strategy={verticalListSortingStrategy}>
-        <div ref={setNodeRef} className="flex min-h-24 flex-1 flex-col gap-3">
+        <div ref={setNodeRef} className="flex min-h-16 flex-1 flex-col gap-2">
           {tasks.map((task) => (
             <SortableTaskCard
               key={task.id}
               task={task}
+              subtasks={subtasksByParent?.get(task.id)}
+              parentTitle={task.parentId ? taskTitles?.get(task.parentId) : null}
+              isSelected={selectedId === task.id}
+              onOpen={onOpen}
               onMove={onMove}
               onEdit={onEdit}
               onDelete={onDelete}
@@ -56,6 +63,17 @@ export default function Column({
           {tasks.length === 0 && <EmptyColumn isFiltering={isFiltering} />}
         </div>
       </SortableContext>
+
+      {onCreate && (
+        <button
+          type="button"
+          onClick={() => onCreate(column.id)}
+          className={`mt-2 flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-400 ${column.action}`}
+        >
+          <PlusIcon size={14} />
+          {t("board.newTask")}
+        </button>
+      )}
     </section>
   );
 }

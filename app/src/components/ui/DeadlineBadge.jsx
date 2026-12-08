@@ -18,7 +18,7 @@ export default function DeadlineBadge({ deadline, isComplete }) {
   if (!state) return null;
 
   return (
-    <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${STYLES[state]}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium ${STYLES[state]}`}>
       <CalendarIcon />
       {formatDeadline(deadline, locale)}
       {LABELED_STATES.includes(state) && <span className="font-semibold">&middot; {t(`deadline.${state}`)}</span>}

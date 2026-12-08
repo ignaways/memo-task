@@ -1,16 +1,13 @@
-import { useState } from "react";
 import { ChecklistIcon } from "../ui/Icons";
 import useTranslation from "../../hooks/useTranslation";
 
-const PREVIEW_LIMIT = 3;
+// Tinggi kira-kira 3 item; sisanya di-scroll di dalam kartu.
+const MAX_LIST_HEIGHT = "4.5rem";
 
 export default function TaskChecklist({ items, onToggle }) {
   const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
   const done = items.filter((item) => item.done).length;
   const percent = Math.round((done / items.length) * 100);
-  const visibleItems = expanded ? items : items.slice(0, PREVIEW_LIMIT);
-  const hiddenCount = items.length - PREVIEW_LIMIT;
 
   return (
     <div className="mt-3 rounded-lg bg-stone-50 p-2.5">
@@ -28,8 +25,11 @@ export default function TaskChecklist({ items, onToggle }) {
         <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${percent}%` }} />
       </div>
 
-      <ul className="mt-2 space-y-1">
-        {visibleItems.map((item) => (
+      <ul
+        className="mt-2 space-y-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]"
+        style={{ maxHeight: MAX_LIST_HEIGHT }}
+      >
+        {items.map((item) => (
           <li key={item.id}>
             <label className="flex cursor-pointer items-start gap-2 text-sm">
               <input
@@ -43,16 +43,6 @@ export default function TaskChecklist({ items, onToggle }) {
           </li>
         ))}
       </ul>
-
-      {hiddenCount > 0 && (
-        <button
-          type="button"
-          onClick={() => setExpanded((prev) => !prev)}
-          className="mt-1.5 rounded text-xs font-medium text-primary-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-400"
-        >
-          {expanded ? t("board.hide") : t("board.showMore", { count: hiddenCount })}
-        </button>
-      )}
     </div>
   );
 }

@@ -7,6 +7,10 @@ const title = z.string({ error: "Title wajib diisi." }).trim().min(1, "Title waj
 const description = z.string().trim().max(2000, "Deskripsi maksimal 2000 karakter.");
 const priority = z.enum(PRIORITIES, { error: "Priority harus low, medium, atau high." });
 const deadline = z.iso.date("Format deadline harus YYYY-MM-DD.").nullable();
+const startDate = z.iso.date("Format tanggal mulai harus YYYY-MM-DD.").nullable();
+
+const DATE_RANGE_ERROR = { message: "Tanggal mulai tidak boleh setelah deadline.", path: ["startDate"] };
+const hasValidRange = (value) => !value.startDate || !value.deadline || value.startDate <= value.deadline;
 
 const tag = z
   .string()
@@ -36,25 +40,30 @@ export const checklistItemParamsSchema = taskParamsSchema.extend({
   itemId: z.uuid("ID checklist tidak valid."),
 });
 
-export const createTaskSchema = z.object({
-  title,
-  description: description.default(""),
-  priority: priority.default("medium"),
-  deadline: deadline.default(null),
-  tags: tags.default([]),
-  checklist: checklist.default([]),
-});
+export const createTaskSchema = z
+  .object({
+    title,
+    description: description.default(""),
+    priority: priority.default("medium"),
+    startDate: startDate.default(null),
+    deadline: deadline.default(null),
+    tags: tags.default([]),
+    checklist: checklist.default([]),
+  })
+  .refine(hasValidRange, DATE_RANGE_ERROR);
 
 export const updateTaskSchema = z
   .object({
     title: title.optional(),
     description: description.optional(),
     priority: priority.optional(),
+    startDate: startDate.optional(),
     deadline: deadline.optional(),
     tags: tags.optional(),
     checklist: checklist.optional(),
   })
-  .refine((value) => Object.keys(value).length > 0, "Tidak ada data yang diubah.");
+  .refine((value) => Object.keys(value).length > 0, "Tidak ada data yang diubah.")
+  .refine(hasValidRange, DATE_RANGE_ERROR);
 
 export const moveTaskSchema = z.object({
   status: z.enum(STATUSES, { error: "Status harus new, progress, atau complete." }),

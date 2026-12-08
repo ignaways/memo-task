@@ -7,12 +7,17 @@ Backend berada di repository terpisah: **memo-board-api**.
 ## Fitur
 
 - Register, login, dan logout. Setiap user memiliki kategori dan task sendiri
-- Halaman kategori: buat kategori dan pilih kategori untuk membuka board
-- Tambah dan edit task melalui modal
+- Layout workspace: sidebar kategori di kiri, board di tengah, dan panel detail task di kanan
+- Kategori dibuat, diedit, dan dihapus langsung dari sidebar. Kategori bisa dibuka untuk melihat daftar task-nya
+- Tiga tampilan task: **Board** (kanban), **Timeline** (kartu bisa digeser dan ditarik ujungnya untuk mengubah tanggal), dan **List** (sub-task bisa di-collapse)
+- Panel detail di samping: semua field diedit langsung di tempat (judul, status, priority, tanggal, tag, deskripsi, checklist) tanpa popup
+- Sub-task: hierarki task → sub-task, dengan detail yang sama seperti task biasa
+- Rentang tanggal (tanggal mulai dan deadline) dengan pemilih tanggal
 - Priority task: Low, Medium, High
 - Deadline dengan penanda terlambat, hari ini, dan mendekati deadline
 - Checklist to do (opsional) yang bisa di-check dan uncheck langsung dari kartu
-- Tag pada task dan filter berdasarkan tag
+- Filter gaya Notion yang bisa ditambah: judul, status, prioritas, tag (bisa beberapa), tanggal mulai, dan deadline. Filter tanggal mendukung relatif terhadap hari ini (mis. minggu ini), pada, sebelum, sesudah, di antara, kosong, dan tidak kosong. Filter disimpan per kategori di browser dan bisa di-reset
+- Sub-task juga tampil sebagai kartu di board, dengan nama task induknya
 - Drag and drop antar kolom (kiri-kanan) dan antar urutan (atas-bawah) dengan animasi, mendukung mouse, layar sentuh, dan keyboard
 - Optimistic update: drag and drop, centang checklist, dan hapus task langsung terlihat tanpa menunggu server. Jika server gagal, muncul notifikasi dan data dimuat ulang
 - Loading skeleton, pesan error dengan tombol coba lagi, dan petunjuk saat server sedang aktif dari mode tidur
@@ -78,15 +83,20 @@ src/
 ├── components/
 │   ├── auth/          AuthCard, PasswordInput, ProtectedRoute, GuestRoute
 │   ├── board/         Board, Column, TaskCard, skeleton, dan lainnya
-│   ├── category/      CategoryCard, CategoryList, CategoryModal
-│   ├── filter/        TagFilter
-│   ├── layout/        Header, Footer, Layout, FullPageLoader
-│   ├── modal/         Modal, TaskModal, input checklist, tag, dan priority
+│   ├── category/      CategoryModal, pilihan ikon dan warna
+│   ├── detail/        TaskDetailPanel (edit inline)
+│   ├── filter/        FilterBar, FilterChip (filter gaya Notion)
+│   ├── list/          ListView
+│   ├── sidebar/       Sidebar, SidebarCategory
+│   ├── timeline/      TimelineView
+│   ├── layout/        WorkspaceLayout, Layout (halaman auth), Header, Footer, FullPageLoader
+│   ├── modal/         Modal, ConfirmDialog, TagInput
+│   ├── views/         ViewTabs (Board / Timeline / List)
 │   └── ui/            Komponen dasar: Button, FormField, Spinner, Alert, dan lainnya
 ├── constants/
 ├── context/           AuthProvider, MemoProvider, ToastProvider
 ├── hooks/
-├── pages/             CategoryPage, BoardPage, LoginPage, RegisterPage
+├── pages/             HomePage, BoardPage, LoginPage, RegisterPage
 ├── services/          apiClient dan service per resource
 ├── utils/
 ├── App.jsx

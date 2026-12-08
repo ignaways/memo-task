@@ -14,19 +14,29 @@ export default function BoardPage() {
   const category = getCategory(categoryId);
 
   if (!category && categoriesStatus === LOAD_STATUS.ERROR) {
-    return <ErrorState message={categoriesError} onRetry={loadCategories} />;
+    return (
+      <div className="h-full overflow-y-auto p-8">
+        <ErrorState message={categoriesError} onRetry={loadCategories} />
+      </div>
+    );
   }
 
   if (!category && categoriesStatus !== LOAD_STATUS.READY) {
     return (
-      <div aria-busy="true">
-        <div className="h-8 w-48 animate-pulse rounded bg-stone-200" />
+      <div className="h-full overflow-y-auto px-6 sm:px-10 lg:px-16 xl:px-24 py-10 lg:py-14" aria-busy="true">
+        <div className="h-9 w-56 animate-pulse rounded bg-stone-200" />
         <BoardSkeleton />
       </div>
     );
   }
 
-  if (!category) return <NotFoundPage message={t("notFound.category")} />;
+  if (!category) {
+    return (
+      <div className="h-full overflow-y-auto">
+        <NotFoundPage message={t("notFound.category")} />
+      </div>
+    );
+  }
 
   return <CategoryBoard key={category.id} category={category} />;
 }

@@ -19,6 +19,7 @@ const COLUMN_MAP = {
   title: "title",
   description: "description",
   priority: "priority",
+  startDate: "start_date",
   deadline: "deadline",
   tags: "tags",
 };
@@ -26,10 +27,12 @@ const COLUMN_MAP = {
 const toTask = (row) => ({
   id: row.id,
   categoryId: row.category_id,
+  parentId: row.parent_id,
   title: row.title,
   description: row.description,
   status: row.status,
   priority: row.priority,
+  startDate: row.start_date,
   deadline: row.deadline,
   tags: row.tags,
   checklist: row.checklist,
@@ -39,6 +42,11 @@ const toTask = (row) => ({
 });
 
 const taskNotFound = () => AppError.notFound("Task tidak ditemukan.", "TASK_NOT_FOUND");
+
+const invalidDateRange = () =>
+  AppError.badRequest("Data yang dikirim tidak valid.", "VALIDATION_ERROR", [
+    { field: "startDate", message: "Tanggal mulai tidak boleh setelah deadline." },
+  ]);
 
 const fetchTask = async (db, userId, taskId) => {
   const { rows } = await db.query(`${SELECT_TASK} WHERE t.id = $1 AND t.user_id = $2 GROUP BY t.id`, [taskId, userId]);
@@ -73,26 +81,44 @@ export const listByCategory = async (userId, categoryId) => {
   return rows.map(toTask);
 };
 
+// Urutan (position) dihitung per kelompok: kategori + status + parent yang sama.
+const insertTask = async (db, userId, categoryId, parentId, data) => {
+  const { rows } = await db.query(
+    `INSERT INTO tasks (user_id, category_id, parent_id, title, description, priority, start_date, deadline, tags, status, position)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'new',
+       (SELECT COALESCE(MAX(position) + 1, 0) FROM tasks
+        WHERE category_id = $2 AND status = 'new' AND parent_id IS NOT DISTINCT FROM $3::uuid))
+     RETURNING id`,
+    [userId, categoryId, parentId, data.title, data.description, data.priority, data.startDate, data.deadline, data.tags]
+  );
+
+  const taskId = rows[0].id;
+  await replaceChecklist(db, taskId, data.checklist.map(({ id, ...item }) => item));
+  return fetchTask(db, userId, taskId);
+};
+
 export const create = async (userId, categoryId, data) =>
   withTransaction(async (db) => {
     await assertOwnedCategory(db, userId, categoryId);
+    return insertTask(db, userId, categoryId, null, data);
+  });
 
-    const { rows } = await db.query(
-      `INSERT INTO tasks (user_id, category_id, title, description, priority, deadline, tags, status, position)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'new',
-         (SELECT COALESCE(MAX(position) + 1, 0) FROM tasks WHERE category_id = $2 AND status = 'new'))
-       RETURNING id`,
-      [userId, categoryId, data.title, data.description, data.priority, data.deadline, data.tags]
-    );
-
-    const taskId = rows[0].id;
-    await replaceChecklist(db, taskId, data.checklist.map(({ id, ...item }) => item));
-    return fetchTask(db, userId, taskId);
+export const createSubtask = async (userId, parentId, data) =>
+  withTransaction(async (db) => {
+    const parent = await lockTask(db, userId, parentId);
+    if (parent.parent_id) {
+      throw AppError.badRequest("Sub-task tidak bisa memiliki sub-task lagi.", "SUBTASK_DEPTH_EXCEEDED");
+    }
+    return insertTask(db, userId, parent.category_id, parent.id, data);
   });
 
 export const update = async (userId, taskId, changes) =>
   withTransaction(async (db) => {
-    await lockTask(db, userId, taskId);
+    const current = await lockTask(db, userId, taskId);
+
+    const startDate = changes.startDate !== undefined ? changes.startDate : current.start_date;
+    const deadline = changes.deadline !== undefined ? changes.deadline : current.deadline;
+    if (startDate && deadline && startDate > deadline) throw invalidDateRange();
 
     const entries = Object.entries(changes).filter(([key]) => COLUMN_MAP[key]);
     if (entries.length > 0) {
@@ -119,10 +145,10 @@ export const move = async (userId, taskId, { status, beforeId }) =>
 
     const { rows } = await db.query(
       `SELECT id FROM tasks
-       WHERE category_id = $1 AND status = $2 AND id <> $3
+       WHERE category_id = $1 AND status = $2 AND id <> $3 AND parent_id IS NOT DISTINCT FROM $4::uuid
        ORDER BY position, created_at
        FOR UPDATE`,
-      [task.category_id, status, taskId]
+      [task.category_id, status, taskId, task.parent_id]
     );
 
     const ids = rows.map((row) => row.id);

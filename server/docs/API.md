@@ -43,12 +43,13 @@ Endpoint `DELETE` yang berhasil mengembalikan `204 No Content` tanpa body.
 | GET | `/categories/:categoryId` | Ya | Detail kategori |
 | PATCH | `/categories/:categoryId` | Ya | Mengubah kategori |
 | DELETE | `/categories/:categoryId` | Ya | Menghapus kategori beserta seluruh task-nya |
-| GET | `/categories/:categoryId/tasks` | Ya | Daftar task dalam kategori |
+| GET | `/categories/:categoryId/tasks` | Ya | Daftar task dan sub-task dalam kategori |
 | POST | `/categories/:categoryId/tasks` | Ya | Membuat task di kolom New |
+| POST | `/tasks/:taskId/subtasks` | Ya | Membuat sub-task di bawah task induk |
 | PATCH | `/tasks/:taskId` | Ya | Mengubah detail task |
 | PATCH | `/tasks/:taskId/move` | Ya | Memindahkan status dan/atau urutan task |
 | PATCH | `/tasks/:taskId/checklist/:itemId` | Ya | Mengubah status centang item checklist |
-| DELETE | `/tasks/:taskId` | Ya | Menghapus task |
+| DELETE | `/tasks/:taskId` | Ya | Menghapus task beserta sub-task-nya |
 
 ## Objek Data
 
@@ -84,10 +85,12 @@ Endpoint `DELETE` yang berhasil mengembalikan `204 No Content` tanpa body.
 {
   "id": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
   "categoryId": "b2a1f0c4-8d1e-4c9a-a6f2-3e4d5c6b7a81",
+  "parentId": null,
   "title": "Tugas makalah Basis Data",
   "description": "Membahas normalisasi database sampai bentuk BCNF.",
   "status": "new",
   "priority": "high",
+  "startDate": "2026-10-20",
   "deadline": "2026-10-24",
   "tags": ["basis-data", "makalah"],
   "checklist": [
@@ -103,10 +106,14 @@ Endpoint `DELETE` yang berhasil mengembalikan `204 No Content` tanpa body.
 | --- | --- | --- |
 | `status` | string | `new`, `progress`, atau `complete` |
 | `priority` | string | `low`, `medium`, atau `high` |
-| `deadline` | string \| null | Tanggal `YYYY-MM-DD`, tanpa jam dan zona waktu |
+| `parentId` | string \| null | `null` untuk task induk, atau ID task induk untuk sub-task. Hierarki hanya dua level: sub-task tidak bisa memiliki sub-task |
+| `startDate` | string \| null | Tanggal mulai `YYYY-MM-DD` untuk timeline. Tidak boleh setelah `deadline` |
+| `deadline` | string \| null | Tanggal `YYYY-MM-DD`, tanpa jam dan zona waktu. Menjadi tanggal akhir di timeline |
 | `tags` | string[] | Maksimal 10, masing-masing maksimal 30 karakter. Otomatis huruf kecil, `#` di depan dibuang, spasi menjadi `-`, dan duplikat dihapus |
 | `checklist` | object[] | Maksimal 50 item, teks maksimal 200 karakter |
-| `position` | number | Urutan task di dalam kolomnya, dimulai dari 0 |
+| `position` | number | Urutan task di dalam kolomnya, dimulai dari 0. Sub-task diurutkan terpisah di antara saudaranya (parent yang sama) |
+
+Sub-task adalah Task biasa dengan field yang sama (status, priority, tanggal, tags, checklist). `taskCount` pada Category hanya menghitung task induk.
 
 ## Health
 
@@ -200,19 +207,32 @@ Response `200` berisi array Task milik kategori tersebut, diurutkan berdasarkan 
   "title": "Tugas makalah Basis Data",
   "description": "Normalisasi sampai BCNF",
   "priority": "high",
+  "startDate": "2026-10-20",
   "deadline": "2026-10-24",
   "tags": ["Basis Data", "#makalah"],
   "checklist": [{ "text": "Cari referensi" }, { "text": "Susun kerangka", "done": false }]
 }
 ```
 
-Hanya `title` yang wajib. Default: `priority` = `medium`, `deadline` = `null`, `tags` dan `checklist` = `[]`. Task baru selalu masuk ke kolom `new` di posisi paling bawah.
+Hanya `title` yang wajib. Default: `priority` = `medium`, `startDate` dan `deadline` = `null`, `tags` dan `checklist` = `[]`. Task baru selalu masuk ke kolom `new` di posisi paling bawah.
 
 Response `201` berisi Task.
 
+### `POST /tasks/:taskId/subtasks`
+
+Body sama dengan `POST /categories/:categoryId/tasks`. Sub-task otomatis masuk ke kategori yang sama dengan task induknya, di status `new` posisi paling bawah di antara sub-task lainnya.
+
+Response `201` berisi Task dengan `parentId` terisi. Error: `400 SUBTASK_DEPTH_EXCEEDED` jika `taskId` sendiri adalah sub-task, `404 TASK_NOT_FOUND`.
+
 ### `PATCH /tasks/:taskId`
 
-Kirim hanya field yang ingin diubah: `title`, `description`, `priority`, `deadline` (`null` untuk menghapus), `tags`, `checklist`.
+Kirim hanya field yang ingin diubah: `title`, `description`, `priority`, `startDate` dan `deadline` (`null` untuk menghapus), `tags`, `checklist`. Rentang tanggal divalidasi terhadap nilai yang sudah tersimpan, jadi mengirim `startDate` saja yang melewati `deadline` lama akan ditolak.
+
+Untuk menggeser jadwal di timeline, kirim keduanya sekaligus:
+
+```json
+{ "startDate": "2026-10-22", "deadline": "2026-10-26" }
+```
 
 Jika `checklist` dikirim, isinya **menggantikan** seluruh checklist lama. Sertakan `id` pada item yang sudah ada agar ID-nya tetap sama, dan kirim item baru tanpa `id`.
 
@@ -243,6 +263,8 @@ Memindahkan task ke kolom dan posisi tertentu. Endpoint ini dipanggil setiap kal
 | `status` | Kolom tujuan |
 | `beforeId` | ID task yang akan berada tepat di **bawah** task yang dipindah. Isi `null` atau jangan dikirim untuk menaruh task di paling bawah kolom |
 
+Untuk sub-task, urutan hanya dihitung di antara sub-task dengan parent yang sama, sehingga mengubah status sub-task tidak menggeser kartu di board.
+
 Posisi ditentukan relatif terhadap task lain, bukan berdasarkan index. Dengan begitu hasilnya tetap benar walaupun frontend sedang menampilkan board yang difilter tag. Jika `beforeId` tidak ditemukan di kolom tujuan, task ditaruh di paling bawah.
 
 Response `200` berisi Task yang dipindah. Error: `400 INVALID_POSITION` jika `beforeId` sama dengan `taskId`.
@@ -272,6 +294,7 @@ Response `204`. Error: `404 TASK_NOT_FOUND`.
 | 400 | `VALIDATION_ERROR` | Body, parameter, atau query tidak lolos validasi. Lihat `details` |
 | 400 | `INVALID_JSON` | Body bukan JSON yang valid |
 | 400 | `INVALID_POSITION` | Parameter move tidak masuk akal |
+| 400 | `SUBTASK_DEPTH_EXCEEDED` | Mencoba membuat sub-task di bawah sub-task |
 | 401 | `UNAUTHORIZED` | Header Authorization tidak ada |
 | 401 | `INVALID_TOKEN` | Token salah atau kedaluwarsa |
 | 401 | `INVALID_CREDENTIALS` | Email atau password salah |

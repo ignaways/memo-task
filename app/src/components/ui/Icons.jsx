@@ -268,3 +268,42 @@ export const PhoneIcon = createIcon(
 export const WrenchIcon = createIcon(
   <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
 );
+
+export const ChevronDownIcon = createIcon(<path d="M6 9l6 6 6-6" />);
+
+export const BoardIcon = createIcon(
+  <>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M9 4v16M15 4v16" />
+  </>
+);
+
+export const TimelineIcon = createIcon(<path d="M4 6h9M8 12h12M6 18h8" />, { strokeWidth: 2.5 });
+
+export const ListIcon = createIcon(<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />);
+
+export const SubtaskIcon = createIcon(<path d="M5 3v12a3 3 0 0 0 3 3h11M15 14l4 4-4 4" />);
+
+export const PanelCloseIcon = createIcon(<path d="M13 17l5-5-5-5M6 17l5-5-5-5" />);
+
+export const MoreIcon = createIcon(
+  <>
+    <circle cx="5" cy="12" r="1" />
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="19" cy="12" r="1" />
+  </>,
+  { strokeWidth: 2.5 }
+);
+
+export const MenuIcon = createIcon(<path d="M4 6h16M4 12h16M4 18h16" />);
+
+export const LogoutIcon = createIcon(<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />);
+
+export const FileIcon = createIcon(
+  <>
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+    <path d="M14 2v6h6" />
+  </>
+);
+
+export const FilterIcon = createIcon(<path d="M3 6h18M7 12h10M10 18h4" />);

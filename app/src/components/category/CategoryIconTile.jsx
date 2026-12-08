@@ -2,6 +2,8 @@ import { CATEGORY_ICONS, DEFAULT_CATEGORY_COLOR } from "../../constants/category
 import { getContrastText } from "../../utils/color";
 
 const SIZES = {
+  xs: { box: "h-5 w-5 rounded", icon: 12, emoji: "text-sm" },
+  sm: { box: "h-7 w-7 rounded-md", icon: 16, emoji: "text-base" },
   md: { box: "h-11 w-11 rounded-lg", icon: 22, emoji: "text-2xl" },
   lg: { box: "h-14 w-14 rounded-xl", icon: 28, emoji: "text-3xl" },
 };

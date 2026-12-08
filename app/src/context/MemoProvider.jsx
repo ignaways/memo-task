@@ -14,7 +14,9 @@ const reorder = (tasks, id, status, beforeId) => {
   let index = beforeId ? rest.findIndex((item) => item.id === beforeId) : -1;
 
   if (index === -1) {
-    const lastIndex = rest.findLastIndex((item) => item.categoryId === task.categoryId && item.status === status);
+    const lastIndex = rest.findLastIndex(
+      (item) => item.categoryId === task.categoryId && item.parentId === task.parentId && item.status === status
+    );
     index = lastIndex === -1 ? rest.length : lastIndex + 1;
   }
 
@@ -111,8 +113,16 @@ export default function MemoProvider({ children }) {
     [categories, toast, t]
   );
 
-  const addTask = useCallback(async (categoryId, data) => {
-    const task = await taskService.create(categoryId, data);
+  // Task baru selalu dibuat di kolom "new" oleh server; status lain dipindah setelahnya.
+  const addTask = useCallback(async (categoryId, data, status = "new") => {
+    let task = await taskService.create(categoryId, data);
+    if (status !== "new") task = await taskService.move(task.id, status, null);
+    setTasks((prev) => [...prev, task]);
+    return task;
+  }, []);
+
+  const addSubtask = useCallback(async (parentId, data) => {
+    const task = await taskService.createSubtask(parentId, data);
     setTasks((prev) => [...prev, task]);
     return task;
   }, []);
@@ -127,7 +137,7 @@ export default function MemoProvider({ children }) {
     async (id) => {
       const task = tasksRef.current.find((item) => item.id === id);
       if (!task) return;
-      setTasks((prev) => prev.filter((item) => item.id !== id));
+      setTasks((prev) => prev.filter((item) => item.id !== id && item.parentId !== id));
       try {
         await taskService.remove(id);
       } catch (error) {
@@ -144,6 +154,26 @@ export default function MemoProvider({ children }) {
       setTasks((prev) => reorder(prev, id, status, beforeId));
       try {
         await taskService.move(id, status, beforeId);
+      } catch (error) {
+        resync(task.categoryId, error);
+      }
+    },
+    [resync]
+  );
+
+  // Optimistic update parsial. Respons server hanya menimpa field yang dikirim,
+  // supaya respons lama tidak menimpa perubahan lain yang sedang berjalan.
+  const patchTask = useCallback(
+    async (id, changes) => {
+      const task = tasksRef.current.find((item) => item.id === id);
+      if (!task) return;
+      setTasks((prev) => prev.map((item) => (item.id === id ? { ...item, ...changes } : item)));
+      try {
+        const saved = await taskService.patch(id, changes);
+        const fields = Object.fromEntries(Object.keys(changes).map((key) => [key, saved[key]]));
+        setTasks((prev) =>
+          prev.map((item) => (item.id === id ? { ...item, ...fields, updatedAt: saved.updatedAt } : item))
+        );
       } catch (error) {
         resync(task.categoryId, error);
       }
@@ -176,6 +206,7 @@ export default function MemoProvider({ children }) {
 
   const taskCountByCategory = useMemo(() => {
     const loadedCounts = tasks.reduce((acc, task) => {
+      if (task.parentId) return acc;
       acc[task.categoryId] = (acc[task.categoryId] || 0) + 1;
       return acc;
     }, {});
@@ -203,9 +234,11 @@ export default function MemoProvider({ children }) {
       updateCategory,
       deleteCategory,
       addTask,
+      addSubtask,
       updateTask,
       deleteTask,
       moveTask,
+      patchTask,
       toggleChecklistItem,
     }),
     [
@@ -222,9 +255,11 @@ export default function MemoProvider({ children }) {
       updateCategory,
       deleteCategory,
       addTask,
+      addSubtask,
       updateTask,
       deleteTask,
       moveTask,
+      patchTask,
       toggleChecklistItem,
     ]
   );
