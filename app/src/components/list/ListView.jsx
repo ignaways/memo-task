@@ -2,6 +2,7 @@ import { useState } from "react";
 import PriorityBadge from "../ui/PriorityBadge";
 import StatusBadge from "../ui/StatusBadge";
 import TagChip from "../ui/TagChip";
+import TaskIcon from "../ui/TaskIcon";
 import { ChevronDownIcon, ChevronRightIcon, PlusIcon, SubtaskIcon } from "../ui/Icons";
 import { STATUS } from "../../constants/columns";
 import { formatRange, getDeadlineState } from "../../utils/date";
@@ -49,11 +50,12 @@ function TaskRow({ task, depth = 0, subtasks = [], expanded, isSelected, onToggl
         <button
           type="button"
           onClick={() => onOpen(task)}
-          className={`min-w-0 truncate rounded text-left text-sm font-medium hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-400 ${
+          className={`flex min-w-0 items-center gap-1.5 rounded text-left text-sm font-medium hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-400 ${
             isComplete ? "text-stone-400 line-through" : "text-stone-900"
           }`}
         >
-          {task.title}
+          <TaskIcon icon={task.icon} size={14} className="text-stone-500" />
+          <span className="truncate">{task.title}</span>
         </button>
         {subtasks.length > 0 && (
           <span className="shrink-0 rounded bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-stone-500">

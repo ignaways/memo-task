@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Button from "../ui/Button";
 import IconButton from "../ui/IconButton";
 import StatusBadge from "../ui/StatusBadge";
+import TaskIcon from "../ui/TaskIcon";
 import { ChevronLeftIcon, ChevronRightIcon, SubtaskIcon } from "../ui/Icons";
 import { STATUS, getColumn } from "../../constants/columns";
 import {
@@ -62,6 +63,7 @@ function TimelineBar({ task, range, windowStart, isSelected, isDragging, onPoint
     <>
       <div className="flex items-center gap-1.5">
         {task.parentId && <SubtaskIcon size={12} className="shrink-0 text-stone-400" />}
+        <TaskIcon icon={task.icon} size={13} className="text-stone-600" />
         <span className={`truncate text-xs font-semibold ${isComplete ? "text-stone-400 line-through" : "text-stone-900"}`}>
           {task.title}
         </span>
@@ -352,6 +354,7 @@ export default function TimelineView({ tasks, subtasksByParent, selectedId, onOp
                 }`}
               >
                 {task.parentId && <SubtaskIcon size={12} className="shrink-0 text-stone-400" />}
+                <TaskIcon icon={task.icon} size={13} />
                 <span className="truncate">{task.title}</span>
               </button>
             ))}

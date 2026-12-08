@@ -2,6 +2,7 @@ import { PRIORITY } from "./priorities";
 
 export const createDraftTask = (title) => ({
   title,
+  icon: null,
   description: "",
   priority: PRIORITY.MEDIUM,
   startDate: "",

@@ -14,8 +14,9 @@ const toPatchPayload = (changes) => {
   return payload;
 };
 
-const toPayload = ({ title, description, priority, startDate, deadline, tags, checklist }) => ({
+const toPayload = ({ title, icon, description, priority, startDate, deadline, tags, checklist }) => ({
   title,
+  icon: icon || null,
   description,
   priority,
   startDate: startDate || null,

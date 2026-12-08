@@ -252,6 +252,23 @@ describe("Tasks", () => {
     assert.equal(partial.body.error.details[0].field, "startDate");
   });
 
+  test("ikon task: preset, emoji, hapus, dan validasi", async () => {
+    const task = await createTask("Berikon", { icon: "rocket" });
+    assert.equal(task.icon, "rocket");
+
+    const emoji = await api(owner.token).patch(`/api/tasks/${task.id}`, { icon: "📚" });
+    assert.equal(emoji.status, 200);
+    assert.equal(emoji.body.data.icon, "📚");
+
+    const cleared = await api(owner.token).patch(`/api/tasks/${task.id}`, { icon: null });
+    assert.equal(cleared.body.data.icon, null);
+
+    for (const icon of ["roket", "📚📚", "a"]) {
+      assert.equal((await api(owner.token).patch(`/api/tasks/${task.id}`, { icon })).status, 400, icon);
+    }
+    assert.equal((await createTask("Tanpa ikon")).icon, null);
+  });
+
   test("hapus task dan kategori (cascade)", async () => {
     const task = await createTask("Hapus saya");
 

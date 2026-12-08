@@ -5,6 +5,8 @@ import DatePicker from "../ui/DatePicker";
 import PriorityBadge from "../ui/PriorityBadge";
 import StatusBadge from "../ui/StatusBadge";
 import TagInput from "../modal/TagInput";
+import TaskIcon from "../ui/TaskIcon";
+import TaskIconPicker from "./TaskIconPicker";
 import PanelResizeHandle from "./PanelResizeHandle";
 import usePanelWidth from "./usePanelWidth";
 import {
@@ -298,11 +300,12 @@ function SubtaskRow({ task, onToggle, onOpen }) {
         type="button"
         onClick={() => onOpen(task.id)}
         aria-label={t("detail.openSubtask", { title: task.title })}
-        className={`min-w-0 flex-1 truncate rounded text-left text-sm hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-400 ${
+        className={`flex min-w-0 flex-1 items-center gap-1.5 rounded text-left text-sm hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-400 ${
           isComplete ? "text-stone-400 line-through" : "text-stone-800"
         }`}
       >
-        {task.title}
+        <TaskIcon icon={task.icon} size={14} className="text-stone-500" />
+        <span className="truncate">{task.title}</span>
       </button>
       {range && <span className="hidden shrink-0 text-xs text-stone-500 sm:inline">{range}</span>}
       <StatusBadge status={task.status} />
@@ -403,6 +406,10 @@ export default function TaskDetailPanel({
             </button>
           )}
 
+          <div className="group mt-4">
+            <TaskIconPicker icon={task.icon} onChange={(icon) => patch({ icon })} />
+          </div>
+
           <InlineText
             inputRef={titleRef}
             value={task.title}
@@ -412,7 +419,7 @@ export default function TaskDetailPanel({
             aria-label={t("task.title")}
             placeholder={t("task.untitled")}
             onSave={(title) => patch({ title })}
-            className="mt-4 text-3xl leading-tight font-bold text-stone-900"
+            className="mt-1 text-3xl leading-tight font-bold text-stone-900"
           />
 
           <div className="mt-6 flex flex-wrap gap-x-10 gap-y-4">

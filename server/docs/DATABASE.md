@@ -37,6 +37,7 @@ erDiagram
         uuid category_id FK
         uuid parent_id FK "nullable, self reference"
         varchar title
+        varchar icon "nullable"
         text description
         varchar status "new | progress | complete"
         varchar priority "low | medium | high"

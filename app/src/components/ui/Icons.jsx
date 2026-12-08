@@ -307,3 +307,10 @@ export const FileIcon = createIcon(
 );
 
 export const FilterIcon = createIcon(<path d="M3 6h18M7 12h10M10 18h4" />);
+
+export const SmileIcon = createIcon(
+  <>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
+  </>
+);

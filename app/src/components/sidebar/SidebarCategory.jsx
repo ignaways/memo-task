@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import CategoryIconTile from "../category/CategoryIconTile";
 import Popover from "../ui/Popover";
+import TaskIcon from "../ui/TaskIcon";
 import { ChevronDownIcon, ChevronRightIcon, FileIcon, MoreIcon, PencilIcon, PlusIcon, TrashIcon } from "../ui/Icons";
 import { LOAD_STATUS } from "../../constants/loadStatus";
 import { STATUS } from "../../constants/columns";
@@ -126,7 +127,12 @@ export default function SidebarCategory({
                     activeTaskId === task.id ? "bg-stone-200/70 text-stone-900" : "text-stone-600 hover:bg-stone-200/50"
                   }`}
                 >
-                  <FileIcon size={14} className="shrink-0 text-stone-400" />
+                  <TaskIcon
+                    icon={task.icon}
+                    size={14}
+                    className="text-stone-500"
+                    fallback={<FileIcon size={14} className="shrink-0 text-stone-400" />}
+                  />
                   <span className={`truncate ${task.status === STATUS.COMPLETE ? "text-stone-400 line-through" : ""}`}>
                     {task.title}
                   </span>

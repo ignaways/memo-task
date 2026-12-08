@@ -9,7 +9,7 @@ export const CATEGORY_ICONS = [
 ];
 
 const graphemes = new Intl.Segmenter();
-const isSingleEmoji = (value) =>
+export const isSingleEmoji = (value) =>
   /^\p{Extended_Pictographic}/u.test(value) && [...graphemes.segment(value)].length === 1;
 
 const name = z.string({ error: "Nama kategori wajib diisi." }).trim().min(1, "Nama kategori wajib diisi.").max(80, "Nama kategori maksimal 80 karakter.");

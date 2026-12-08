@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CATEGORY_ICONS, isSingleEmoji } from "../categories/categories.schema.js";
 
 export const STATUSES = ["new", "progress", "complete"];
 export const PRIORITIES = ["low", "medium", "high"];
@@ -7,6 +8,13 @@ const title = z.string({ error: "Title wajib diisi." }).trim().min(1, "Title waj
 const description = z.string().trim().max(2000, "Deskripsi maksimal 2000 karakter.");
 const priority = z.enum(PRIORITIES, { error: "Priority harus low, medium, atau high." });
 const deadline = z.iso.date("Format deadline harus YYYY-MM-DD.").nullable();
+// Ikon task memakai aturan yang sama dengan ikon kategori; null berarti tanpa ikon.
+const icon = z
+  .string({ error: "Ikon task tidak valid." })
+  .trim()
+  .max(30, "Ikon task tidak valid.")
+  .refine((value) => CATEGORY_ICONS.includes(value) || isSingleEmoji(value), "Ikon harus dari daftar atau satu emoji.")
+  .nullable();
 const startDate = z.iso.date("Format tanggal mulai harus YYYY-MM-DD.").nullable();
 
 const DATE_RANGE_ERROR = { message: "Tanggal mulai tidak boleh setelah deadline.", path: ["startDate"] };
@@ -43,6 +51,7 @@ export const checklistItemParamsSchema = taskParamsSchema.extend({
 export const createTaskSchema = z
   .object({
     title,
+    icon: icon.default(null),
     description: description.default(""),
     priority: priority.default("medium"),
     startDate: startDate.default(null),
@@ -55,6 +64,7 @@ export const createTaskSchema = z
 export const updateTaskSchema = z
   .object({
     title: title.optional(),
+    icon: icon.optional(),
     description: description.optional(),
     priority: priority.optional(),
     startDate: startDate.optional(),

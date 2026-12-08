@@ -1,5 +1,6 @@
 import IconButton from "../ui/IconButton";
 import TagChip from "../ui/TagChip";
+import TaskIcon from "../ui/TaskIcon";
 import PriorityBadge from "../ui/PriorityBadge";
 import DeadlineBadge from "../ui/DeadlineBadge";
 import TaskChecklist from "./TaskChecklist";
@@ -90,6 +91,7 @@ export default function TaskCard({
               isComplete ? "line-through decoration-stone-400" : ""
             }`}
           >
+            <TaskIcon icon={task.icon} size={15} className="mr-1.5 -mt-0.5 align-middle text-stone-600" />
             {task.title}
           </button>
         </h3>
