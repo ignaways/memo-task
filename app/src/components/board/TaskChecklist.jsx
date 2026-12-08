@@ -4,7 +4,7 @@ import useTranslation from "../../hooks/useTranslation";
 // Tinggi kira-kira 3 item; sisanya di-scroll di dalam kartu.
 const MAX_LIST_HEIGHT = "4.5rem";
 
-export default function TaskChecklist({ items, onToggle }) {
+export default function TaskChecklist({ items, title, onToggle }) {
   const { t } = useTranslation();
   const done = items.filter((item) => item.done).length;
   const percent = Math.round((done / items.length) * 100);
@@ -14,7 +14,7 @@ export default function TaskChecklist({ items, onToggle }) {
       <div className="flex items-center justify-between text-xs font-medium text-stone-600">
         <span className="inline-flex items-center gap-1">
           <ChecklistIcon />
-          {t("board.checklist")}
+          <span className="truncate">{title || t("board.checklist")}</span>
         </span>
         <span className={done === items.length ? "text-emerald-600" : ""}>
           {done}/{items.length}

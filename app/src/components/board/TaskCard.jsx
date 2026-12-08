@@ -126,7 +126,7 @@ export default function TaskCard({
         )}
 
         {task.checklist.length > 0 && (
-          <TaskChecklist items={task.checklist} onToggle={(itemId) => onToggleChecklist(task.id, itemId)} />
+          <TaskChecklist items={task.checklist} title={task.checklistTitle} onToggle={(itemId) => onToggleChecklist(task.id, itemId)} />
         )}
 
         <div className="mt-4 flex items-center justify-between gap-2">

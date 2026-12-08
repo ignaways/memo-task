@@ -214,7 +214,45 @@ function DateField({ task, onChange }) {
   );
 }
 
-function ChecklistEditor({ items, onChange, onToggle }) {
+/** Judul bagian checklist yang bisa diganti. Kosong atau sama dengan label default disimpan sebagai null. */
+function ChecklistHeading({ value, onSave }) {
+  const { t } = useTranslation();
+  const fallback = t("detail.checklist");
+  const shown = value || fallback;
+  const [draft, setDraft] = useState(shown);
+
+  useEffect(() => setDraft(shown), [shown]);
+
+  const commit = () => {
+    const next = draft.replace(/\s+/g, " ").trim();
+    const normalized = next && next !== fallback ? next : null;
+    setDraft(normalized ?? fallback);
+    if (normalized !== (value || null)) onSave(normalized);
+  };
+
+  return (
+    <input
+      value={draft}
+      maxLength={60}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          setDraft(shown);
+          event.currentTarget.blur();
+        }
+      }}
+      aria-label={t("detail.checklistTitle")}
+      title={t("detail.checklistTitleHint")}
+      style={{ width: `${Math.max(draft.length, 4) + 1}ch` }}
+      className="-mx-1 max-w-full min-w-0 rounded bg-transparent px-1 text-base font-semibold text-stone-900 outline-none transition hover:bg-stone-100 focus:bg-stone-100"
+    />
+  );
+}
+
+function ChecklistEditor({ items, title, onTitleChange, onChange, onToggle }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState("");
   const done = items.filter((item) => item.done).length;
@@ -229,9 +267,9 @@ function ChecklistEditor({ items, onChange, onToggle }) {
 
   return (
     <section className="mt-8">
-      <h3 className="inline-flex items-center gap-2 text-base font-semibold text-stone-900">
-        <ChecklistIcon />
-        {t("detail.checklist")}
+      <h3 className="flex items-center gap-2 text-base font-semibold text-stone-900">
+        <ChecklistIcon className="shrink-0" />
+        <ChecklistHeading value={title} onSave={onTitleChange} />
         {items.length > 0 && (
           <span className="text-xs font-medium text-stone-500">
             {done}/{items.length}
@@ -451,12 +489,6 @@ export default function TaskDetailPanel({
             />
           </section>
 
-          <ChecklistEditor
-            items={task.checklist}
-            onChange={(checklist) => patch({ checklist })}
-            onToggle={(itemId) => onToggleChecklist(task.id, itemId)}
-          />
-
           {!isSubtask && (
             <section className="mt-8">
               <h3 className="inline-flex items-center gap-2 text-base font-semibold text-stone-900">
@@ -492,6 +524,14 @@ export default function TaskDetailPanel({
               {error && <p className="mt-1.5 text-xs text-rose-600">{error}</p>}
             </section>
           )}
+
+          <ChecklistEditor
+            items={task.checklist}
+            title={task.checklistTitle}
+            onTitleChange={(checklistTitle) => patch({ checklistTitle })}
+            onChange={(checklist) => patch({ checklist })}
+            onToggle={(itemId) => onToggleChecklist(task.id, itemId)}
+          />
         </div>
       </aside>
     </>

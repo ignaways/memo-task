@@ -15,6 +15,13 @@ const icon = z
   .max(30, "Ikon task tidak valid.")
   .refine((value) => CATEGORY_ICONS.includes(value) || isSingleEmoji(value), "Ikon harus dari daftar atau satu emoji.")
   .nullable();
+// String kosong disimpan sebagai null supaya kembali ke label default.
+const checklistTitle = z
+  .string()
+  .trim()
+  .max(60, "Judul checklist maksimal 60 karakter.")
+  .nullable()
+  .transform((value) => value || null);
 const startDate = z.iso.date("Format tanggal mulai harus YYYY-MM-DD.").nullable();
 
 const DATE_RANGE_ERROR = { message: "Tanggal mulai tidak boleh setelah deadline.", path: ["startDate"] };
@@ -58,6 +65,7 @@ export const createTaskSchema = z
     deadline: deadline.default(null),
     tags: tags.default([]),
     checklist: checklist.default([]),
+    checklistTitle: checklistTitle.default(null),
   })
   .refine(hasValidRange, DATE_RANGE_ERROR);
 
@@ -71,6 +79,7 @@ export const updateTaskSchema = z
     deadline: deadline.optional(),
     tags: tags.optional(),
     checklist: checklist.optional(),
+    checklistTitle: checklistTitle.optional(),
   })
   .refine((value) => Object.keys(value).length > 0, "Tidak ada data yang diubah.")
   .refine(hasValidRange, DATE_RANGE_ERROR);

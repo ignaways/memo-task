@@ -44,6 +44,7 @@ erDiagram
         date start_date "nullable"
         date deadline "nullable"
         text_array tags
+        varchar checklist_title "nullable"
         integer position
         timestamptz created_at
         timestamptz updated_at

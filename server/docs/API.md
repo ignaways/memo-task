@@ -97,6 +97,7 @@ Endpoint `DELETE` yang berhasil mengembalikan `204 No Content` tanpa body.
   "checklist": [
     { "id": "5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d", "text": "Cari referensi jurnal", "done": true }
   ],
+  "checklistTitle": null,
   "position": 0,
   "createdAt": "2026-10-22T07:30:00.000Z",
   "updatedAt": "2026-10-22T07:30:00.000Z"
@@ -113,6 +114,7 @@ Endpoint `DELETE` yang berhasil mengembalikan `204 No Content` tanpa body.
 | `deadline` | string \| null | Tanggal `YYYY-MM-DD`, tanpa jam dan zona waktu. Menjadi tanggal akhir di timeline |
 | `tags` | string[] | Maksimal 10, masing-masing maksimal 30 karakter. Otomatis huruf kecil, `#` di depan dibuang, spasi menjadi `-`, dan duplikat dihapus |
 | `checklist` | object[] | Maksimal 50 item, teks maksimal 200 karakter |
+| `checklistTitle` | string \| null | Judul custom bagian checklist, maksimal 60 karakter. `null` atau string kosong berarti memakai label default |
 | `position` | number | Urutan task di dalam kolomnya, dimulai dari 0. Sub-task diurutkan terpisah di antara saudaranya (parent yang sama) |
 
 Sub-task adalah Task biasa dengan field yang sama (status, priority, tanggal, tags, checklist). `taskCount` pada Category hanya menghitung task induk.
@@ -228,7 +230,7 @@ Response `201` berisi Task dengan `parentId` terisi. Error: `400 SUBTASK_DEPTH_E
 
 ### `PATCH /tasks/:taskId`
 
-Kirim hanya field yang ingin diubah: `title`, `icon` (`null` untuk menghapus), `description`, `priority`, `startDate` dan `deadline` (`null` untuk menghapus), `tags`, `checklist`. Rentang tanggal divalidasi terhadap nilai yang sudah tersimpan, jadi mengirim `startDate` saja yang melewati `deadline` lama akan ditolak.
+Kirim hanya field yang ingin diubah: `title`, `icon` (`null` untuk menghapus), `description`, `priority`, `startDate` dan `deadline` (`null` untuk menghapus), `tags`, `checklist`, `checklistTitle`. Rentang tanggal divalidasi terhadap nilai yang sudah tersimpan, jadi mengirim `startDate` saja yang melewati `deadline` lama akan ditolak.
 
 Untuk menggeser jadwal di timeline, kirim keduanya sekaligus:
 

@@ -269,6 +269,19 @@ describe("Tasks", () => {
     assert.equal((await createTask("Tanpa ikon")).icon, null);
   });
 
+  test("judul checklist bisa diganti dan dikosongkan kembali", async () => {
+    const task = await createTask("Checklist custom", { checklistTitle: "  Materi  " });
+    assert.equal(task.checklistTitle, "Materi");
+
+    const renamed = await api(owner.token).patch(`/api/tasks/${task.id}`, { checklistTitle: "Sesi kuliah" });
+    assert.equal(renamed.body.data.checklistTitle, "Sesi kuliah");
+
+    const reset = await api(owner.token).patch(`/api/tasks/${task.id}`, { checklistTitle: "   " });
+    assert.equal(reset.body.data.checklistTitle, null);
+
+    assert.equal((await api(owner.token).patch(`/api/tasks/${task.id}`, { checklistTitle: "x".repeat(61) })).status, 400);
+  });
+
   test("hapus task dan kategori (cascade)", async () => {
     const task = await createTask("Hapus saya");
 
