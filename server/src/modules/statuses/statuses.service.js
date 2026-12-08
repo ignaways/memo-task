@@ -122,10 +122,10 @@ export const remove = (userId, categoryId, key, moveTo) =>
 
       await db.query(
         `UPDATE tasks AS t
-         SET status = $3,
+         SET status = $3::varchar,
              position = t.position + COALESCE((
                SELECT MAX(x.position) + 1 FROM tasks x
-               WHERE x.category_id = $1 AND x.status = $3 AND x.parent_id IS NOT DISTINCT FROM t.parent_id
+               WHERE x.category_id = $1 AND x.status = $3::varchar AND x.parent_id IS NOT DISTINCT FROM t.parent_id
              ), 0),
              updated_at = now()
          WHERE t.category_id = $1 AND t.status = $2`,
