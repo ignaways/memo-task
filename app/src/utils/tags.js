@@ -1,14 +1,3 @@
-const PALETTE = [
-  "bg-violet-100 text-violet-700",
-  "bg-rose-100 text-rose-700",
-  "bg-cyan-100 text-cyan-700",
-  "bg-lime-100 text-lime-800",
-  "bg-orange-100 text-orange-700",
-  "bg-fuchsia-100 text-fuchsia-700",
-  "bg-teal-100 text-teal-700",
-  "bg-blue-100 text-blue-700",
-];
-
 export const normalizeTag = (value) =>
   value
     .trim()
@@ -16,7 +5,30 @@ export const normalizeTag = (value) =>
     .replace(/^#/, "")
     .replace(/\s+/g, "-");
 
-export const getTagColor = (tag) => {
-  const hash = [...tag].reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  return PALETTE[hash % PALETTE.length];
+// FNV-1a 32-bit: hash yang tersebar merata untuk memilih slot warna.
+const hashTag = (tag) => {
+  let hash = 0x811c9dc5;
+  for (const char of tag) {
+    hash ^= char.codePointAt(0);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+};
+
+// 18 corak berjarak 20° x 2 tingkat kecerahan = 36 warna yang mudah dibedakan.
+const HUE_SLOTS = 18;
+const TONES = [
+  { bg: 92, text: 32 },
+  { bg: 85, text: 26 },
+];
+
+/**
+ * Warna tag dari hash teksnya: tag yang sama selalu berwarna sama di mana pun dan tidak pernah berubah.
+ * Dengan 36 slot, dua tag berbeda jarang berbagi warna (tetapi masih mungkin).
+ */
+export const getTagStyle = (tag) => {
+  const slot = hashTag(tag) % (HUE_SLOTS * TONES.length);
+  const hue = (slot % HUE_SLOTS) * (360 / HUE_SLOTS);
+  const tone = TONES[Math.floor(slot / HUE_SLOTS)];
+  return { backgroundColor: `hsl(${hue} 75% ${tone.bg}%)`, color: `hsl(${hue} 65% ${tone.text}%)` };
 };
