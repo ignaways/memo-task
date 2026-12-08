@@ -1,10 +1,10 @@
-import { getTagStyle } from "../../utils/tags";
+import { getTagColor } from "../../utils/tags";
 import useTranslation from "../../hooks/useTranslation";
 
 export default function TagChip({ tag, onRemove }) {
   const { t } = useTranslation();
   return (
-    <span style={getTagStyle(tag)} className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium">
+    <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${getTagColor(tag)}`}>
       #{tag}
       {onRemove && (
         <button
