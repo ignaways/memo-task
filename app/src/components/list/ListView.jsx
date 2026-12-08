@@ -3,14 +3,14 @@ import PriorityBadge from "../ui/PriorityBadge";
 import StatusBadge from "../ui/StatusBadge";
 import TagChip from "../ui/TagChip";
 import TaskIcon from "../ui/TaskIcon";
-import { ChevronDownIcon, ChevronRightIcon, PlusIcon, SubtaskIcon } from "../ui/Icons";
+import { ChevronDownIcon, ChevronRightIcon, FileIcon, PlusIcon, SubtaskIcon } from "../ui/Icons";
 import useStatuses from "../../hooks/useStatuses";
 import { formatRange, getDeadlineState } from "../../utils/date";
 import useTranslation from "../../hooks/useTranslation";
 
 const GRID = "grid grid-cols-[1fr_auto] items-center gap-3 md:grid-cols-[1fr_8rem_6rem_10rem]";
 
-function TaskRow({ task, depth = 0, subtasks = [], expanded, isSelected, onToggleExpand, onOpen, onToggleComplete }) {
+function TaskRow({ task, depth = 0, subtasks = [], expanded, isSelected, onToggleExpand, onOpen }) {
   const { t, locale } = useTranslation();
   const statuses = useStatuses();
   const isComplete = statuses.isComplete(task.status);
@@ -41,21 +41,19 @@ function TaskRow({ task, depth = 0, subtasks = [], expanded, isSelected, onToggl
             <span className="w-[18px] shrink-0" />
           ))}
         {depth > 0 && <SubtaskIcon size={13} className="shrink-0 text-stone-300" />}
-        <input
-          type="checkbox"
-          checked={isComplete}
-          onChange={() => onToggleComplete(task)}
-          aria-label={t(isComplete ? "detail.markIncomplete" : "detail.markComplete", { title: task.title })}
-          className="h-4 w-4 shrink-0 accent-primary-700"
+        <TaskIcon
+          icon={task.icon}
+          size={15}
+          className="text-stone-500"
+          fallback={<FileIcon size={15} className="shrink-0 text-stone-400" />}
         />
         <button
           type="button"
           onClick={() => onOpen(task)}
-          className={`flex min-w-0 items-center gap-1.5 rounded text-left text-sm font-medium hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-400 ${
+          className={`min-w-0 rounded text-left text-sm font-medium hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-400 ${
             isComplete ? "text-stone-400 line-through" : "text-stone-900"
           }`}
         >
-          <TaskIcon icon={task.icon} size={14} className="text-stone-500" />
           <span className="truncate">{task.title}</span>
         </button>
         {subtasks.length > 0 && (
@@ -91,10 +89,8 @@ export default function ListView({
   selectedId,
   isFiltering,
   onOpen,
-  onMove,
   onAddTask,
 }) {
-  const statuses = useStatuses();
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(() => new Set());
 
@@ -112,7 +108,6 @@ export default function ListView({
   const toggleAll = () =>
     setExpanded(allExpanded ? new Set() : new Set(parentsWithChildren.map((task) => task.id)));
 
-  const toggleComplete = (task) => onMove(task.id, statuses.toggleTarget(task.status));
 
   return (
     <div className="mt-6">
@@ -165,7 +160,6 @@ export default function ListView({
                 isSelected={selectedId === task.id}
                 onToggleExpand={toggleExpand}
                 onOpen={onOpen}
-                onToggleComplete={toggleComplete}
               />
               {isExpanded &&
                 subtasks.map((subtask) => (
@@ -175,8 +169,7 @@ export default function ListView({
                     depth={1}
                     isSelected={selectedId === subtask.id}
                     onOpen={onOpen}
-                    onToggleComplete={toggleComplete}
-                  />
+                      />
                 ))}
             </div>
           );

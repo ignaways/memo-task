@@ -153,7 +153,7 @@ export default function CategoryBoard({ category }) {
     }
 
     if (view === "list") {
-      return <ListView {...hierarchy} isFiltering={filter.isFiltering} onMove={moveTask} onAddTask={() => createTask()} />;
+      return <ListView {...hierarchy} isFiltering={filter.isFiltering} onAddTask={() => createTask()} />;
     }
 
     return (
