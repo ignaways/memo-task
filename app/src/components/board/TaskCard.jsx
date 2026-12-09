@@ -97,9 +97,9 @@ export default function TaskCard({
           </button>
         </h3>
 
-        {task.description && (
+        {task.summary && (
           <p className="mt-1.5 line-clamp-3 whitespace-pre-line text-sm leading-relaxed text-stone-600">
-            {task.description}
+            {task.summary}
           </p>
         )}
 
