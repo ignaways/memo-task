@@ -18,6 +18,7 @@ const SELECT_TASK = `
 
 const COLUMN_MAP = {
   title: "title",
+  summary: "summary",
   icon: "icon",
   checklistTitle: "checklist_title",
   description: "description",
@@ -32,6 +33,7 @@ const toTask = (row) => ({
   categoryId: row.category_id,
   parentId: row.parent_id,
   title: row.title,
+  summary: row.summary,
   icon: row.icon,
   description: row.description,
   status: row.status,
@@ -92,12 +94,12 @@ const FIRST_STATUS_SQL = `COALESCE((SELECT key FROM task_statuses WHERE category
 // Urutan (position) dihitung per kelompok: kategori + status + parent yang sama.
 const insertTask = async (db, userId, categoryId, parentId, data) => {
   const { rows } = await db.query(
-    `INSERT INTO tasks (user_id, category_id, parent_id, title, description, priority, start_date, deadline, tags, icon, checklist_title, status, position)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, ${FIRST_STATUS_SQL},
+    `INSERT INTO tasks (user_id, category_id, parent_id, title, description, priority, start_date, deadline, tags, icon, checklist_title, summary, status, position)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, ${FIRST_STATUS_SQL},
        (SELECT COALESCE(MAX(position) + 1, 0) FROM tasks
         WHERE category_id = $2 AND status = ${FIRST_STATUS_SQL} AND parent_id IS NOT DISTINCT FROM $3::uuid))
      RETURNING id`,
-    [userId, categoryId, parentId, data.title, data.description, data.priority, data.startDate, data.deadline, data.tags, data.icon, data.checklistTitle]
+    [userId, categoryId, parentId, data.title, data.description, data.priority, data.startDate, data.deadline, data.tags, data.icon, data.checklistTitle, data.summary]
   );
 
   const taskId = rows[0].id;

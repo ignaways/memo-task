@@ -323,7 +323,9 @@ const en = {
     noDate: "No date",
     tags: "Tags",
     empty: "Empty",
-    description: "Description",
+    description: "Task description",
+    summary: "Task details",
+    summaryPlaceholder: "Add details…",
     noDescription: "No description.",
     descriptionPlaceholder: "Add a description...",
     statusGroups: {
@@ -727,7 +729,9 @@ const id = {
     noDate: "Tanpa tanggal",
     tags: "Tag",
     empty: "Kosong",
-    description: "Deskripsi",
+    description: "Deskripsi task",
+    summary: "Detail task",
+    summaryPlaceholder: "Tambah detail…",
     noDescription: "Belum ada deskripsi.",
     descriptionPlaceholder: "Tambahkan deskripsi...",
     statusGroups: {

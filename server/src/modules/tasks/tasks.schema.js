@@ -22,6 +22,7 @@ const checklistTitle = z
   .max(60, "Judul checklist maksimal 60 karakter.")
   .nullable()
   .transform((value) => value || null);
+const summary = z.string().trim().max(200, "Detail task maksimal 200 karakter.");
 const startDate = z.iso.date("Format tanggal mulai harus YYYY-MM-DD.").nullable();
 
 const DATE_RANGE_ERROR = { message: "Tanggal mulai tidak boleh setelah deadline.", path: ["startDate"] };
@@ -58,6 +59,7 @@ export const checklistItemParamsSchema = taskParamsSchema.extend({
 export const createTaskSchema = z
   .object({
     title,
+    summary: summary.default(""),
     icon: icon.default(null),
     description: description.default(""),
     priority: priority.default("medium"),
@@ -72,6 +74,7 @@ export const createTaskSchema = z
 export const updateTaskSchema = z
   .object({
     title: title.optional(),
+    summary: summary.optional(),
     icon: icon.optional(),
     description: description.optional(),
     priority: priority.optional(),

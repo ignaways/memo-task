@@ -38,6 +38,7 @@ erDiagram
         uuid category_id FK
         uuid parent_id FK "nullable, self reference"
         varchar title
+        varchar summary
         varchar icon "nullable"
         text description
         varchar status "key grup di task_statuses"

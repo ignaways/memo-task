@@ -252,7 +252,7 @@ function ChecklistHeading({ value, onSave }) {
       aria-label={t("detail.checklistTitle")}
       title={t("detail.checklistTitleHint")}
       style={{ width: `${Math.max(draft.length, 4) + 1}ch` }}
-      className="-mx-1 max-w-full min-w-0 rounded bg-transparent px-1 text-base font-semibold text-stone-900 outline-none transition hover:bg-stone-100 focus:bg-stone-100"
+      className="-mx-1 max-w-full min-w-0 rounded bg-transparent px-1 text-xl font-semibold text-stone-900 outline-none transition hover:bg-stone-100 focus:bg-stone-100"
     />
   );
 }
@@ -272,7 +272,7 @@ function ChecklistEditor({ items, title, onTitleChange, onChange, onToggle }) {
 
   return (
     <section className="mt-8">
-      <h3 className="flex items-center gap-2 text-base font-semibold text-stone-900">
+      <h3 className="flex items-center gap-2 text-xl font-semibold text-stone-900">
         <ChecklistIcon className="shrink-0" />
         <ChecklistHeading value={title} onSave={onTitleChange} />
         {items.length > 0 && (
@@ -467,6 +467,16 @@ export default function TaskDetailPanel({
             className="mt-1 text-3xl leading-tight font-bold text-stone-900"
           />
 
+          <InlineText
+            value={task.summary ?? ""}
+            singleLine
+            maxLength={200}
+            aria-label={t("detail.summary")}
+            placeholder={t("detail.summaryPlaceholder")}
+            onSave={(summary) => patch({ summary })}
+            className="mt-1.5 text-sm text-stone-500"
+          />
+
           <div className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
             <Property icon={TargetIcon} label={t("detail.status")}>
               <StatusField status={task.status} onChange={(status) => onMove(task.id, status)} />
@@ -485,7 +495,7 @@ export default function TaskDetailPanel({
           </div>
 
           <section className="mt-8 border-t border-stone-100 pt-6">
-            <h3 className="text-base font-semibold text-stone-900">{t("detail.description")}</h3>
+            <h3 className="text-xl font-semibold text-stone-900">{t("detail.description")}</h3>
             <InlineText
               value={task.description}
               maxLength={2000}
@@ -498,7 +508,7 @@ export default function TaskDetailPanel({
 
           {!isSubtask && (
             <section className="mt-8">
-              <h3 className="inline-flex items-center gap-2 text-base font-semibold text-stone-900">
+              <h3 className="inline-flex items-center gap-2 text-xl font-semibold text-stone-900">
                 <SubtaskIcon />
                 {t("detail.subtasks")}
                 {subtasks.length > 0 && (

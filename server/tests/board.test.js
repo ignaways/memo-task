@@ -269,6 +269,16 @@ describe("Tasks", () => {
     assert.equal((await createTask("Tanpa ikon")).icon, null);
   });
 
+  test("detail singkat task bisa diisi, diubah, dan dikosongkan", async () => {
+    const task = await createTask("Dengan detail", { summary: "  Ringkasan singkat  " });
+    assert.equal(task.summary, "Ringkasan singkat");
+    assert.equal((await createTask("Tanpa detail")).summary, "");
+
+    const cleared = await api(owner.token).patch(`/api/tasks/${task.id}`, { summary: "" });
+    assert.equal(cleared.body.data.summary, "");
+    assert.equal((await api(owner.token).patch(`/api/tasks/${task.id}`, { summary: "x".repeat(201) })).status, 400);
+  });
+
   test("judul checklist bisa diganti dan dikosongkan kembali", async () => {
     const task = await createTask("Checklist custom", { checklistTitle: "  Materi  " });
     assert.equal(task.checklistTitle, "Materi");

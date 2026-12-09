@@ -96,6 +96,7 @@ Endpoint `DELETE` yang berhasil mengembalikan `204 No Content` tanpa body.
   "categoryId": "b2a1f0c4-8d1e-4c9a-a6f2-3e4d5c6b7a81",
   "parentId": null,
   "title": "Tugas makalah Basis Data",
+  "summary": "Makalah normalisasi, dikumpulkan lewat e-learning",
   "icon": "book",
   "description": "Membahas normalisasi database sampai bentuk BCNF.",
   "status": "new",
@@ -117,6 +118,7 @@ Endpoint `DELETE` yang berhasil mengembalikan `204 No Content` tanpa body.
 | --- | --- | --- |
 | `status` | string | `new`, `progress`, atau `complete` |
 | `priority` | string | `low`, `medium`, atau `high` |
+| `summary` | string | Detail singkat di bawah judul, maksimal 200 karakter. Default string kosong |
 | `icon` | string \| null | Kunci ikon preset (daftar yang sama dengan ikon kategori) atau satu emoji. `null` berarti tanpa ikon |
 | `parentId` | string \| null | `null` untuk task induk, atau ID task induk untuk sub-task. Hierarki hanya dua level: sub-task tidak bisa memiliki sub-task |
 | `startDate` | string \| null | Tanggal mulai `YYYY-MM-DD` untuk timeline. Tidak boleh setelah `deadline` |
@@ -270,7 +272,7 @@ Response `201` berisi Task dengan `parentId` terisi. Error: `400 SUBTASK_DEPTH_E
 
 ### `PATCH /tasks/:taskId`
 
-Kirim hanya field yang ingin diubah: `title`, `icon` (`null` untuk menghapus), `description`, `priority`, `startDate` dan `deadline` (`null` untuk menghapus), `tags`, `checklist`, `checklistTitle`. Rentang tanggal divalidasi terhadap nilai yang sudah tersimpan, jadi mengirim `startDate` saja yang melewati `deadline` lama akan ditolak.
+Kirim hanya field yang ingin diubah: `title`, `summary`, `icon` (`null` untuk menghapus), `description`, `priority`, `startDate` dan `deadline` (`null` untuk menghapus), `tags`, `checklist`, `checklistTitle`. Rentang tanggal divalidasi terhadap nilai yang sudah tersimpan, jadi mengirim `startDate` saja yang melewati `deadline` lama akan ditolak.
 
 Untuk menggeser jadwal di timeline, kirim keduanya sekaligus:
 
