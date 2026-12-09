@@ -121,6 +121,7 @@ body {
     scrollbar-color: var(--color-stone-300) transparent;
   }
   &::-webkit-scrollbar {
+    width: 6px;
     height: 6px;
   }
   &::-webkit-scrollbar-track {

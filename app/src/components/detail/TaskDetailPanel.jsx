@@ -424,7 +424,7 @@ export default function TaskDetailPanel({
       <aside
         aria-label={t("detail.aria")}
         style={panel.isDesktop ? { width: panel.width } : undefined}
-        className="animate-slide-in fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-stone-200 bg-white shadow-2xl sm:w-[32rem] lg:relative lg:z-auto lg:shrink-0 lg:shadow-none"
+        className="animate-slide-in fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-stone-200 bg-white shadow-2xl sm:w-[32rem] lg:sticky lg:top-0 lg:z-10 lg:h-dvh lg:shrink-0 lg:self-start lg:shadow-[-6px_0_16px_-8px_rgba(28,25,23,0.12)]"
       >
         {panel.isDesktop && (
           <PanelResizeHandle width={panel.width} onResize={panel.resize} onCommit={panel.commit} onClose={onClose} />
@@ -438,7 +438,7 @@ export default function TaskDetailPanel({
           </IconButton>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 pb-16 sm:px-12">
+        <div className="scrollbar-slim flex-1 overflow-y-auto px-6 pb-16 sm:px-12">
           {parent && (
             <button
               type="button"

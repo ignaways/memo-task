@@ -245,8 +245,10 @@ export default function CategoryBoard({ category }) {
 
   return (
     <StatusContext.Provider value={statuses}>
-    <div className="flex h-full">
-      <div className="min-w-0 flex-1 overflow-y-auto">
+    {/* Satu wadah scroll untuk board dan panel: scrollbar vertikal di tepi kanan layar, panel detail tetap diam (sticky). */}
+    <div className="scrollbar-slim h-full overflow-y-auto">
+    <div className="flex min-h-full">
+      <div className="min-w-0 flex-1">
         <div className="px-6 sm:px-10 lg:px-16 xl:px-24 py-10 lg:py-14">
           <CategoryIconTile icon={category.icon} color={category.color} size="lg" />
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">{category.name}</h1>
@@ -294,6 +296,7 @@ export default function CategoryBoard({ category }) {
         onClose={() => setGroupToDelete(null)}
         onConfirm={(key, moveTo) => removeStatus(category.id, key, moveTo)}
       />
+    </div>
     </div>
     </StatusContext.Provider>
   );

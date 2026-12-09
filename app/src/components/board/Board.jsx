@@ -25,8 +25,8 @@ export default function Board({
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCorners} accessibility={accessibility} {...handlers}>
-      <TopScrollArea className="mt-6">
-      <div className="flex w-max items-start gap-3 pb-4">
+      <TopScrollArea className="mt-6 -mr-6 sm:-mr-10 lg:-mr-16 xl:-mr-24">
+      <div className="flex w-max items-start gap-3 pr-6 pb-4 sm:pr-10 lg:pr-16 xl:pr-24">
         {statuses.columns.map((column) => (
           <Column
             key={column.id}
